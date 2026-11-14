@@ -7,6 +7,7 @@ import '../../features/authentication/screens/login_screen.dart';
 import '../../features/authentication/providers/auth_provider.dart';
 import '../../features/authentication/screens/signup_screen.dart';
 import '../../features/dashboard/screens/dashboard_screen.dart';
+import '../../features/app_tour/widgets/app_tour_host.dart';
 import '../../features/workout_builder/screens/workout_builder_screen.dart';
 import '../../features/workout_session/screens/workout_session_screen.dart';
 import '../../features/recovery/screens/recovery_screen.dart';
@@ -58,9 +59,14 @@ final class AppRouter {
   static GoRouter build({
     String initialLocation = AppConstants.routeDashboard,
   }) {
+    final tourPageKeys = List.generate(5, (_) => GlobalKey());
+    final tourRouteChanges = ValueNotifier<int>(0);
+    AppTourRouteObserver tourObserver() =>
+        AppTourRouteObserver(() => tourRouteChanges.value++);
     return GoRouter(
       initialLocation: initialLocation,
       debugLogDiagnostics: kDebugMode,
+      observers: [tourObserver()],
       routes: [
         // ── Main tabs ───────────────────────────────────────────────────────
         // Wrapped in the shell so the floating nav pill persists across tab
@@ -85,65 +91,95 @@ final class AppRouter {
                 BuildContext context,
                 GoRouterState state,
                 StatefulNavigationShell navigationShell,
-              ) => AppShell.navigation(navigationShell: navigationShell),
+              ) => AppShell.navigation(
+                navigationShell: navigationShell,
+                tourPageKeys: tourPageKeys,
+                tourRouteChanges: tourRouteChanges,
+              ),
           branches: [
             StatefulShellBranch(
+              observers: [tourObserver()],
               routes: [
                 GoRoute(
                   path: AppConstants.routeDashboard,
                   name: 'dashboard',
                   builder: (BuildContext context, GoRouterState state) =>
-                      const DashboardScreen(),
+                      KeyedSubtree(
+                        key: tourPageKeys[0],
+                        child: const DashboardScreen(),
+                      ),
                 ),
               ],
             ),
             StatefulShellBranch(
               preload: true,
+              observers: [tourObserver()],
               routes: [
                 GoRoute(
                   path: AppConstants.routeWorkoutBuilder,
                   name: 'workout-builder',
                   builder: (BuildContext context, GoRouterState state) =>
-                      const DeferredTab(
-                        index: 1,
-                        child: WorkoutBuilderScreen(),
+                      KeyedSubtree(
+                        key: tourPageKeys[1],
+                        child: const DeferredTab(
+                          index: 1,
+                          child: WorkoutBuilderScreen(),
+                        ),
                       ),
                 ),
               ],
             ),
             StatefulShellBranch(
               preload: true,
+              observers: [tourObserver()],
               routes: [
                 GoRoute(
                   path: AppConstants.routeExerciseLibrary,
                   name: 'exercise-library',
                   builder: (BuildContext context, GoRouterState state) =>
-                      const DeferredTab(
-                        index: 2,
-                        child: ExerciseLibraryScreen(),
+                      KeyedSubtree(
+                        key: tourPageKeys[2],
+                        child: const DeferredTab(
+                          index: 2,
+                          child: ExerciseLibraryScreen(),
+                        ),
                       ),
                 ),
               ],
             ),
             StatefulShellBranch(
               preload: true,
+              observers: [tourObserver()],
               routes: [
                 GoRoute(
                   path: AppConstants.routeAnalytics,
                   name: 'analytics',
                   builder: (BuildContext context, GoRouterState state) =>
-                      const DeferredTab(index: 3, child: HistoryScreen()),
+                      KeyedSubtree(
+                        key: tourPageKeys[3],
+                        child: const DeferredTab(
+                          index: 3,
+                          child: HistoryScreen(),
+                        ),
+                      ),
                 ),
               ],
             ),
             StatefulShellBranch(
               preload: true,
+              observers: [tourObserver()],
               routes: [
                 GoRoute(
                   path: AppConstants.routeProfile,
                   name: 'profile',
                   builder: (BuildContext context, GoRouterState state) =>
-                      const DeferredTab(index: 4, child: ProfileScreen()),
+                      KeyedSubtree(
+                        key: tourPageKeys[4],
+                        child: const DeferredTab(
+                          index: 4,
+                          child: ProfileScreen(),
+                        ),
+                      ),
                 ),
               ],
             ),

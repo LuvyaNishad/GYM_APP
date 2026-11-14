@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/workout_session/providers/active_session_provider.dart';
 import '../../features/onboarding/providers/onboarding_provider.dart';
+import '../../features/app_tour/providers/app_tour_provider.dart';
 import '../../features/workout_session/services/native_rest_service.dart';
 import '../../features/workout_session/services/notification_service.dart';
 import '../../services/account_workspace_service.dart';
@@ -134,6 +135,8 @@ class _WorkspaceAppState extends State<WorkspaceApp> {
         !container.read(onboardingCompleteProvider)) {
       return;
     }
+    final tour = container.read(appTourProvider);
+    if (tour.isActive || tour.busy || tour.shouldAutoStart) return;
     try {
       await HiveService.stageGuestSource(HiveService.activeWorkspaceId);
       await AuthService(_supabase).signInAnonymously();
