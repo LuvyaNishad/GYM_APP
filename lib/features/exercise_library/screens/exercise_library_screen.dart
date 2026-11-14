@@ -10,6 +10,8 @@ import '../widgets/exercise_library_card.dart';
 import '../widgets/exercise_detail_sheet.dart';
 import '../widgets/add_to_routine_dialog.dart';
 import 'custom_exercise_creator_screen.dart';
+import '../../app_tour/widgets/app_tour_anchor.dart';
+import '../../app_tour/models/app_tour_step.dart';
 
 /// Screen 1: The primary Exercise Library directory, featuring live fuzzy search,
 /// cinema-style horizontal filter pills, retractable detail sheets, and quick-add actions.
@@ -113,52 +115,55 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             // ── Live Search Input Field ─────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.charcoal,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.steel, width: 1.0),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: notifier.debounceSearchQuery,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.pureWhite,
-                    fontSize: 14,
+              child: AppTourAnchor(
+                target: AppTourTarget.exerciseSearch,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.charcoal,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.steel, width: 1.0),
                   ),
-                  decoration: InputDecoration(
-                    hintText:
-                        'Search ${state.allExercises.length} exercises, muscles, equipment...',
-                    hintStyle: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
-                      fontSize: 13,
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: notifier.debounceSearchQuery,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: AppColors.pureWhite,
+                      fontSize: 14,
                     ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.platinum,
-                      size: 20,
-                    ),
-                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _searchController,
-                      builder: (context, value, _) => value.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear search',
-                              icon: const Icon(
-                                Icons.clear_rounded,
-                                color: AppColors.platinum,
-                                size: 18,
-                              ),
-                              onPressed: () {
-                                _searchController.clear();
-                                notifier.setSearchQuery('');
-                              },
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
+                    decoration: InputDecoration(
+                      hintText:
+                          'Search ${state.allExercises.length} exercises, muscles, equipment...',
+                      hintStyle: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: AppColors.platinum,
+                        size: 20,
+                      ),
+                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _searchController,
+                        builder: (context, value, _) => value.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                icon: const Icon(
+                                  Icons.clear_rounded,
+                                  color: AppColors.platinum,
+                                  size: 18,
+                                ),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  notifier.setSearchQuery('');
+                                },
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
                     ),
                   ),
                 ),

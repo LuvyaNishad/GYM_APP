@@ -25,6 +25,8 @@ import '../widgets/leon_monthly_calendar.dart';
 import '../widgets/muscle_radar_tab_view.dart';
 import '../widgets/overload_tab_view.dart';
 import '../widgets/sessions_tab_view.dart';
+import '../../app_tour/widgets/app_tour_anchor.dart';
+import '../../app_tour/models/app_tour_step.dart';
 
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
@@ -128,13 +130,16 @@ class HistoryScreen extends ConsumerWidget {
                   ],
 
                   // ── 3-Segment Controller ─────────────────────────────────
-                  HistorySegmentBar(
-                    selectedIndex: activeSegment,
-                    onChanged: (idx) {
-                      ref
-                          .read(historyActiveSegmentProvider.notifier)
-                          .select(idx);
-                    },
+                  AppTourAnchor(
+                    target: AppTourTarget.historySegments,
+                    child: HistorySegmentBar(
+                      selectedIndex: activeSegment,
+                      onChanged: (idx) {
+                        ref
+                            .read(historyActiveSegmentProvider.notifier)
+                            .select(idx);
+                      },
+                    ),
                   ),
 
                   const SizedBox(height: 20),

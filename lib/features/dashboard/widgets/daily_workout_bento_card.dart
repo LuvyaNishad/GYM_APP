@@ -16,6 +16,8 @@ import 'bento_edge_glow.dart';
 import 'workout_detail_sheet.dart';
 import 'training_pause_sheet.dart';
 import '../../history/providers/history_provider.dart';
+import '../../app_tour/widgets/app_tour_anchor.dart';
+import '../../app_tour/models/app_tour_step.dart';
 
 class DailyWorkoutBentoCard extends ConsumerWidget {
   const DailyWorkoutBentoCard({
@@ -336,24 +338,31 @@ class DailyWorkoutBentoCard extends ConsumerWidget {
           ],
           SizedBox(height: compact ? 10 : 14),
           if (!past)
-            ImmediatePressFeedback(
-              builder: (context, statesController) => FilledButton.icon(
-                statesController: statesController,
-                onPressed: start,
-                icon: Icon(
-                  active.$1
-                      ? Icons.play_arrow_rounded
-                      : Icons.fitness_center_rounded,
-                  size: 19,
+            KeyedSubtree(
+              key: useCalendarDate
+                  ? ref
+                        .watch(appTourTargetsProvider)
+                        .keyFor(AppTourTarget.startWorkout)
+                  : null,
+              child: ImmediatePressFeedback(
+                builder: (context, statesController) => FilledButton.icon(
+                  statesController: statesController,
+                  onPressed: start,
+                  icon: Icon(
+                    active.$1
+                        ? Icons.play_arrow_rounded
+                        : Icons.fitness_center_rounded,
+                    size: 19,
+                  ),
+                  label: Text(
+                    active.$1
+                        ? 'RESUME WORKOUT'
+                        : day?.isRestDay == true
+                        ? 'VIEW PLAN'
+                        : 'START WORKOUT',
+                  ),
+                  style: buttonStyle,
                 ),
-                label: Text(
-                  active.$1
-                      ? 'RESUME WORKOUT'
-                      : day?.isRestDay == true
-                      ? 'VIEW PLAN'
-                      : 'START WORKOUT',
-                ),
-                style: buttonStyle,
               ),
             )
           else if (view.logged.isNotEmpty)

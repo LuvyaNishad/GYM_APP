@@ -14,6 +14,8 @@ import '../providers/splits_provider.dart';
 import '../widgets/active_split_detail_sheet.dart';
 import '../widgets/create_routine_sheet.dart';
 import '../widgets/switch_split_bottom_sheet.dart';
+import '../../app_tour/widgets/app_tour_anchor.dart';
+import '../../app_tour/models/app_tour_step.dart';
 
 class WorkoutBuilderScreen extends ConsumerWidget {
   const WorkoutBuilderScreen({super.key});
@@ -32,6 +34,7 @@ class WorkoutBuilderScreen extends ConsumerWidget {
       ),
       body: BackdropGroup(
         child: ListView(
+          controller: ref.watch(appTourWorkoutScrollProvider),
           padding: EdgeInsets.fromLTRB(
             16,
             8,
@@ -157,14 +160,17 @@ class WorkoutBuilderScreen extends ConsumerWidget {
               blur: true,
               sharedBackdrop: true,
               padding: const EdgeInsets.all(4),
-              child: ListTile(
-                leading: const Icon(Icons.folder_open_outlined),
-                title: const Text('Routine library'),
-                subtitle: const Text(
-                  'Browse templates and your saved routines',
+              child: AppTourAnchor(
+                target: AppTourTarget.routineLibrary,
+                child: ListTile(
+                  leading: const Icon(Icons.folder_open_outlined),
+                  title: const Text('Routine library'),
+                  subtitle: const Text(
+                    'Browse templates and your saved routines',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(AppConstants.routeRoutineLibrary),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push(AppConstants.routeRoutineLibrary),
               ),
             ),
             const SizedBox(height: 20),
