@@ -115,12 +115,15 @@ final class WorkoutNativeServices: NSObject, UIDocumentPickerDelegate, AVAudioPl
     guard visible else {result(nil);return}
     let requestedIntensity = (args["intensity"] as? NSNumber)?.doubleValue ?? 1
     let intensity = requestedIntensity.isFinite ? min(1,max(0,requestedIntensity)) : 1
+    let name=args["cue"] as? String ?? "metronome"
+    let celebration = name == "workout_complete" || name == "personal_best"
     do {
       if args["sound"] as? Bool == true {
         let session=AVAudioSession.sharedInstance()
-        try session.setCategory(.playback,mode:.default,options:[.duckOthers])
+        // Optional celebrations respect Silent and mix with gym music.
+        if celebration {try session.setCategory(.ambient,mode:.default)}
+        else {try session.setCategory(.playback,mode:.default,options:[.duckOthers])}
         try session.setActive(true)
-        let name=args["cue"] as? String ?? "metronome"
         let key=FlutterDartProject.lookupKey(forAsset:"assets/audio/\(name).wav")
         guard let path=Bundle.main.path(forResource:key,ofType:nil) else {throw NSError(domain:"Cue asset missing",code:1)}
         let player=try AVAudioPlayer(contentsOf:URL(fileURLWithPath:path));player.volume=Float(0.65 * intensity);player.delegate=self
@@ -130,7 +133,7 @@ final class WorkoutNativeServices: NSObject, UIDocumentPickerDelegate, AVAudioPl
         DispatchQueue.main.asyncAfter(deadline:.now()+1.0,execute:release)
       }
       if args["vibrate"] as? Bool == true {
-        if args["cue"] as? String == "complete" {UINotificationFeedbackGenerator().notificationOccurred(.success)}
+        if name == "complete" || celebration {UINotificationFeedbackGenerator().notificationOccurred(.success)}
         else {UIImpactFeedbackGenerator(style:.light).impactOccurred(intensity:CGFloat(intensity))}
       }
       result(nil)

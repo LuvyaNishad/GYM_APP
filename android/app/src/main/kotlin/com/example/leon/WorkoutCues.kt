@@ -36,7 +36,7 @@ class WorkoutCues(private val context: Context, private val interrupted: () -> U
                     ?.let { playSound(it.first, pendingIntensity) }
             }
         }
-        for (name in listOf("countdown","complete","metronome","bell")) {
+        for (name in listOf("countdown","complete","metronome","bell","workout_complete","personal_best")) {
             context.assets.openFd("flutter_assets/assets/audio/$name.wav").use { sounds[name] = pool.load(it,1) }
         }
         if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(noisy,IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),Context.RECEIVER_NOT_EXPORTED)
@@ -51,13 +51,18 @@ class WorkoutCues(private val context: Context, private val interrupted: () -> U
                     result.success(null); return
                 }
                 val cue = call.argument<String>("cue") ?: "metronome"
+                val celebration = cue == "workout_complete" || cue == "personal_best"
                 val requestedIntensity = call.argument<Number>("intensity")?.toFloat() ?: 1f
                 val intensity = if (requestedIntensity.isFinite()) requestedIntensity.coerceIn(0f,1f) else 1f
-                if (call.argument<Boolean>("sound") == true) playSound(cue,intensity)
-                if (call.argument<Boolean>("vibrate") == true) {
+                if (call.argument<Boolean>("sound") == true &&
+                    (!celebration || manager.ringerMode == AudioManager.RINGER_MODE_NORMAL)) playSound(cue,intensity)
+                if (call.argument<Boolean>("vibrate") == true &&
+                    (!celebration || manager.ringerMode != AudioManager.RINGER_MODE_SILENT)) {
                     val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
                     val duration = if (cue == "complete" || cue == "bell") 150L else 25L
-                    if (cue == "complete") vibrator.vibrate(VibrationEffect.createWaveform(
+                    if (celebration && Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(
+                        longArrayOf(0,45,65,60), intArrayOf(0,(50+80*intensity).toInt(),0,(65+85*intensity).toInt()), -1))
+                    else if (cue == "complete") vibrator.vibrate(VibrationEffect.createWaveform(
                         longArrayOf(0,120,80,180), intArrayOf(0,170,0,255), -1))
                     else if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createOneShot(duration,(32+223*intensity).toInt().coerceIn(1,255)))
                     else vibrator.vibrate(duration)
@@ -77,12 +82,19 @@ class WorkoutCues(private val context: Context, private val interrupted: () -> U
         pending = null
         pool.play(id, .65f * intensity, .65f * intensity,1,0,1f)
         handler.removeCallbacks(releaseFocus)
-        handler.postDelayed(releaseFocus,if (name == "complete") 1000 else 700)
+        handler.postDelayed(releaseFocus,when (name) {
+            "complete", "personal_best" -> 1000
+            "workout_complete" -> 800
+            else -> 700
+        })
     }
     private fun abandonFocus() {
         if (Build.VERSION.SDK_INT >= 26) manager.abandonAudioFocusRequest(request!!)
         else manager.abandonAudioFocus(focus)
     }
-    fun stop() {pending=null;pool.autoPause();handler.removeCallbacks(releaseFocus);abandonFocus()}
+    fun stop() {
+        pending=null;pool.autoPause();handler.removeCallbacks(releaseFocus);abandonFocus()
+        (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel()
+    }
     fun close() {stop();pool.release();context.unregisterReceiver(noisy)}
 }
