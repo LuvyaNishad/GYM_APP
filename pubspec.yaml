@@ -85,6 +85,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/images/aeon_app_icon.png"
+  image_path_ios: "assets/images/aeon_ios_app_icon.png"
   adaptive_icon_background: "assets/images/aeon_launcher_background.png"
   adaptive_icon_foreground: "assets/images/aeon_launcher_foreground.png"
   adaptive_icon_monochrome: "assets/images/aeon_launcher_monochrome.png"

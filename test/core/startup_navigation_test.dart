@@ -23,7 +23,7 @@ class _History extends HistoryWorkoutsNotifier {
 
 void main() {
   testWidgets(
-    'storage gates destination and readiness interrupts launch motion',
+    'storage gates destination and ready app stays interactive during reveal',
     (tester) async {
       final storage = Completer<void>();
       var builds = 0, ready = false, taps = 0;
@@ -56,7 +56,7 @@ void main() {
       await tester.tap(find.text('Home'));
       expect(taps, 1);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 180));
+      await tester.pump(const Duration(milliseconds: 650));
       await tester.pump();
       expect(find.byType(LaunchLogo), findsNothing);
     },
