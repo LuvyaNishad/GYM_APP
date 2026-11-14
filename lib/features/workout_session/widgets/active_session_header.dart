@@ -12,13 +12,17 @@ class ActiveSessionHeader extends ConsumerWidget {
     required this.onCancelPressed,
     this.onMinimizePressed,
     this.onAddExercisePressed,
+    this.compact = false,
   });
   final VoidCallback onFinishPressed;
   final VoidCallback onCancelPressed;
   final VoidCallback? onMinimizePressed;
   final VoidCallback? onAddExercisePressed;
+  final bool compact;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final keyboardVisible =
+        compact || MediaQuery.viewInsetsOf(context).bottom > 0;
     final name = ref.watch(activeSessionProvider.select((s) => s.splitName));
     final counts = ref.watch(
       activeSessionProvider.select(
@@ -33,6 +37,7 @@ class ActiveSessionHeader extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
@@ -45,11 +50,10 @@ class ActiveSessionHeader extends ConsumerWidget {
                   ),
                   Expanded(
                     child: Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.headlineSmall.copyWith(
-                        fontSize: 16,
+                      'WORKOUT',
+                      style: AppTypography.monoSmall.copyWith(
+                        color: AppColors.platinum,
+                        fontSize: 11,
                         letterSpacing: 1.5,
                       ),
                     ),
@@ -78,20 +82,35 @@ class ActiveSessionHeader extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (!keyboardVisible)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      name,
+                      style: AppTypography.headlineSmall.copyWith(
+                        fontSize: 20,
+                        letterSpacing: 1.5,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  runSpacing: 4,
                   children: [
                     const _SessionClock(),
-                    const Spacer(),
-                    if (counts.$2 > 0)
-                      Flexible(
-                        child: Text(
-                          '${counts.$1}/${counts.$2} sets · ${ref.watch(measurementUnitsProvider).weight(counts.$3, decimals: 0)}',
-                          textAlign: TextAlign.end,
-                          style: AppTypography.monoSmall.copyWith(
-                            color: AppColors.platinum,
-                          ),
+                    if (counts.$2 > 0 && !keyboardVisible)
+                      Text(
+                        '${counts.$1}/${counts.$2} sets · ${ref.watch(measurementUnitsProvider).weight(counts.$3, decimals: 0)}',
+                        style: AppTypography.monoSmall.copyWith(
+                          color: AppColors.platinum,
                         ),
                       ),
                   ],
@@ -102,7 +121,7 @@ class ActiveSessionHeader extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                   child: LinearProgressIndicator(
                     value: counts.$1 / counts.$2,
-                    minHeight: 3,
+                    minHeight: 4,
                     backgroundColor: AppColors.charcoal,
                     color: AppColors.primary,
                     borderRadius: BorderRadius.circular(3),

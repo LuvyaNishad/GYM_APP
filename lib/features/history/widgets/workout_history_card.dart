@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/raised_button_surface.dart';
 import '../../../models/workout_model.dart';
 import '../../workout_session/models/active_session_state.dart';
 import '../../workout_session/providers/active_session_provider.dart';
@@ -279,17 +280,19 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.charcoal,
-        borderRadius: BorderRadius.circular(18),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.steel.withValues(alpha: 0.5),
+          color: _isExpanded
+              ? AppColors.platinum.withValues(alpha: .4)
+              : AppColors.subtleBorder,
           width: 1.0,
         ),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             HapticFeedback.selectionClick();
             setState(() => _isExpanded = !_isExpanded);
@@ -301,8 +304,11 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Date and Stats Row ─────────────────────────────────────────
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
                   children: [
                     // Date badge
                     Text(
@@ -318,6 +324,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
 
                     // PR Highlight or Duration tag
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         if (prCount > 0) ...[
                           Container(
@@ -338,10 +345,12 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text(
-                                  '🏆 ',
-                                  style: TextStyle(fontSize: 11),
+                                const Icon(
+                                  Icons.emoji_events_outlined,
+                                  size: 14,
+                                  color: AppColors.personalRecord,
                                 ),
+                                const SizedBox(width: 4),
                                 Text(
                                   '$prCount PR${prCount > 1 ? 'S' : ''}',
                                   style: const TextStyle(
@@ -380,7 +389,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
                 // ── Workout Title ──────────────────────────────────────────────
                 Row(
@@ -388,9 +397,9 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                   children: [
                     Expanded(
                       child: Text(
-                        w.name.toUpperCase(),
+                        w.name,
                         style: AppTypography.headlineSmall.copyWith(
-                          fontSize: 15.0,
+                          fontSize: 18.0,
                           fontWeight: FontWeight.w800,
                           color: AppColors.pureWhite,
                           letterSpacing: 0.4,
@@ -407,15 +416,15 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
                 // ── Sub-metrics Pill Row ────────────────────────────────────────
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     _buildSubTag('${w.exercises.length} EXERCISES'),
-                    const SizedBox(width: 6),
                     _buildSubTag('$totalSets SETS'),
-                    const SizedBox(width: 6),
                     _buildSubTag(_formatTonnage(w.totalVolumeKg ?? 0)),
                   ],
                 ),
@@ -431,8 +440,11 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 4,
                             children: [
                               Text(
                                 ex.exerciseName,
@@ -500,10 +512,14 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                     ),
                   const SizedBox(height: 12),
                   // ── Action Row: REPEAT WORKOUT • SHARE • EDIT ──────────
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       // 1. REPEAT WORKOUT CTA (Primary)
-                      Expanded(
+                      SizedBox(
+                        width: double.infinity,
                         child: FilledButton.icon(
                           onPressed: () => _repeatWorkout(context),
                           icon: const Icon(
@@ -520,23 +536,31 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                               letterSpacing: 0.5,
                             ),
                           ),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.pureWhite,
-                            foregroundColor: AppColors.onyx,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            minimumSize: const Size(0, 38),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
+                          style:
+                              FilledButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.onyx,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                minimumSize: const Size(0, 44),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ).copyWith(
+                                backgroundBuilder: plainButtonBackground,
+                                elevation: const WidgetStatePropertyAll(0),
+                                shadowColor: const WidgetStatePropertyAll(
+                                  Colors.transparent,
+                                ),
+                              ),
                         ),
                       ),
-                      const SizedBox(width: 8),
 
-                      IconButton(
+                      OutlinedButton.icon(
                         onPressed: () => showWorkoutRecapSheet(context, w),
-                        tooltip: 'Share workout image',
-                        icon: const Icon(Icons.image_outlined),
+                        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                        label: const Text('Create story'),
                       ),
                       // 2. SHARE Summary (Secondary)
                       OutlinedButton.icon(
@@ -550,7 +574,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                             horizontal: 10,
                             vertical: 8,
                           ),
-                          minimumSize: const Size(0, 38),
+                          minimumSize: const Size(0, 44),
                         ),
                         icon: const Icon(
                           Icons.copy_rounded,
@@ -567,7 +591,6 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
 
                       // 3. EDIT Session (Tertiary)
                       OutlinedButton(
@@ -584,7 +607,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard>
                             horizontal: 10,
                             vertical: 8,
                           ),
-                          minimumSize: const Size(0, 38),
+                          minimumSize: const Size(0, 44),
                         ),
                         child: Text(
                           'EDIT',

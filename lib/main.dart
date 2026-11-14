@@ -19,6 +19,7 @@ import 'state/app_providers.dart';
 import 'core/widgets/workspace_app.dart';
 import 'services/sync_service.dart';
 import 'features/authentication/screens/password_reset_screen.dart';
+import 'features/workout_story/services/story_storage_service.dart';
 
 /// AEON — Operational Fitness OS
 /// Entry point.
@@ -36,6 +37,7 @@ Future<void> main() async {
       child: AppStartup(
         initialize: () async {
           await HiveService.init();
+          await StoryStorageService.purgeDeletedAccounts();
           await SupabaseService.init();
         },
         onReady: () =>

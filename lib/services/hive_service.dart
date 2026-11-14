@@ -36,6 +36,43 @@ class HiveService {
   static const _workspaceRegistryName = 'leon_workspaces_v1';
   static String _activeWorkspaceId = guestWorkspaceId;
   static String get activeWorkspaceId => _activeWorkspaceId;
+  static final Set<String> _deletedWorkspaces = {};
+  static bool isAccountDeleted(String owner) =>
+      _deletedWorkspaces.contains(accountWorkspaceId(owner));
+
+  /// Called only after server confirmation. A durable marker makes interrupted
+  /// cleanup retry on startup and rejects writes from stale provider instances.
+  static Future<void> eraseDeletedAccount(String owner) =>
+      const HiveService()._write(() async {
+        final id = accountWorkspaceId(owner);
+        final registry = Hive.box<String>(_workspaceRegistryName);
+        final deleted = {..._deletedWorkspaces, id};
+        await registry.put('deleted_workspaces', jsonEncode(deleted.toList()));
+        await registry.flush();
+        _deletedWorkspaces.add(id);
+        await _purgeWorkspace(id);
+        if (pendingRecoveryOwner == owner) await setPendingRecoveryOwner(null);
+        if (pendingGuestSource == id) await clearGuestSource();
+        if (_activeWorkspaceId == id) {
+          final guest = 'guest_${DateTime.now().microsecondsSinceEpoch}';
+          await openWorkspace(guest);
+          await registry.put('active_workspace', guest);
+          await registry.flush();
+          _activeWorkspaceId = guest;
+          _workspaceEvents.add(guest);
+        }
+      });
+
+  static Future<void> _purgeWorkspace(String id) async {
+    final service = await openWorkspace(id);
+    for (final name in documentBoxes) {
+      await service._documents(name).clear();
+      await service._documents(name).flush();
+    }
+    await service._settings.clear();
+    await service._settings.flush();
+  }
+
   static final _workspaceEvents = StreamController<String>.broadcast();
   static Stream<String> get workspaceChanges => _workspaceEvents.stream;
   static final _dataEvents = StreamController<String>.broadcast();
@@ -151,7 +188,22 @@ class HiveService {
       Hive.init(storagePath);
     }
     final registry = await Hive.openBox<String>(_workspaceRegistryName);
-    final selected = registry.get('active_workspace') ?? guestWorkspaceId;
+    _deletedWorkspaces
+      ..clear()
+      ..addAll(
+        (jsonDecode(registry.get('deleted_workspaces') ?? '[]') as List)
+            .cast<String>(),
+      );
+    for (final id in _deletedWorkspaces) {
+      _validateWorkspace(id);
+      await _purgeWorkspace(id);
+    }
+    var selected = registry.get('active_workspace') ?? guestWorkspaceId;
+    if (_deletedWorkspaces.contains(selected)) {
+      selected = 'guest_${DateTime.now().microsecondsSinceEpoch}';
+      await registry.put('active_workspace', selected);
+      await registry.flush();
+    }
     await openWorkspace(selected);
     _activeWorkspaceId = selected;
   }
@@ -161,6 +213,7 @@ class HiveService {
     await _writes;
     await Hive.close();
     _activeWorkspaceId = guestWorkspaceId;
+    _deletedWorkspaces.clear();
   }
 
   Box<String> _documents(String boxName) => Hive.box<String>(_boxName(boxName));
@@ -170,7 +223,12 @@ class HiveService {
 
   static Future<void> _writes = Future.value();
   Future<T> _write<T>(Future<T> Function() action) {
-    final result = _writes.catchError((Object _) {}).then((_) => action());
+    final result = _writes.catchError((Object _) {}).then((_) {
+      if (_deletedWorkspaces.contains(workspaceId)) {
+        throw StateError('This account has been deleted.');
+      }
+      return action();
+    });
     _writes = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
     return result;
   }

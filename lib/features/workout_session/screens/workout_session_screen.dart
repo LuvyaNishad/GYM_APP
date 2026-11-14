@@ -11,6 +11,9 @@ import '../widgets/exercise_sequence_card.dart';
 import '../widgets/floating_rest_timer_bar.dart';
 import '../../dashboard/providers/workout_rotation_provider.dart';
 import '../widgets/workout_summary_dialog.dart';
+import '../../../services/workout_service.dart';
+import '../../../models/workout_model.dart';
+import '../../workout_story/screens/workout_story_screen.dart';
 
 /// Active Workout Session screen — "Active Mode."
 ///
@@ -147,6 +150,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     final wasPaused = ref.read(activeSessionProvider).isPaused;
     if (!wasPaused) notifier.togglePause();
     final session = ref.read(activeSessionProvider);
+    var createStory = false;
     final saved = await showModalBottomSheet<bool>(
       context: context,
       useRootNavigator: true,
@@ -156,6 +160,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       enableDrag: false,
       builder: (ctx) => WorkoutSummaryDialog(
         session: session,
+        onStoryRequested: () => createStory = true,
         onConfirmedSave: () =>
             ref.read(activeSessionProvider.notifier).saveSession(),
       ),
@@ -166,7 +171,38 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         ref.read(activeSessionProvider).isActive) {
       notifier.togglePause();
     }
-    if (saved == true && mounted) Navigator.of(context).maybePop();
+    if (saved == true && mounted) {
+      final navigator = Navigator.of(context, rootNavigator: true);
+      WorkoutModel? workout;
+      if (createStory) {
+        try {
+          workout = await ref
+              .read(workoutServiceProvider)
+              .fetchWorkout(session.workoutId);
+        } catch (_) {
+          // Persistence already succeeded. Close the finished session even if
+          // its saved story data cannot be read; never submit the workout again.
+        }
+      }
+      if (!mounted) return;
+      await Navigator.of(context).maybePop();
+      final savedWorkout = workout;
+      if (savedWorkout != null && navigator.mounted) {
+        await navigator.push<void>(
+          MaterialPageRoute(
+            builder: (_) => WorkoutStoryScreen(workout: savedWorkout),
+          ),
+        );
+      } else if (createStory && navigator.mounted) {
+        ScaffoldMessenger.maybeOf(navigator.context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Workout saved. Open it in History to create your story.',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   void _openAddExerciseModal() {
@@ -196,143 +232,160 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
     return Scaffold(
       backgroundColor: Colors.black, // True OLED black
-      body: Stack(
-        children: [
-          // Main Scrollable Area
-          Column(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Stack(
             children: [
-              // Sticky Active Header with live stats and quick + Add action
-              ActiveSessionHeader(
-                onFinishPressed: _handleFinishWorkout,
-                onCancelPressed: _handleCancelWorkout,
-                onMinimizePressed: () => Navigator.of(context).maybePop(),
-                onAddExercisePressed: _openAddExerciseModal,
-              ),
-              const _DraftSaveStatus(),
+              // Main Scrollable Area
+              Column(
+                children: [
+                  // Sticky Active Header with live stats and quick + Add action
+                  ActiveSessionHeader(
+                    compact: MediaQuery.viewInsetsOf(context).bottom > 0,
+                    onFinishPressed: _handleFinishWorkout,
+                    onCancelPressed: _handleCancelWorkout,
+                    onMinimizePressed: () => Navigator.of(context).maybePop(),
+                    onAddExercisePressed: _openAddExerciseModal,
+                  ),
+                  const _DraftSaveStatus(),
 
-              // Reorderable Exercise Sequence List — immediately visible with zero vertical buffer
-              Expanded(
-                child: exercises.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'No exercises in workout.\nTap "+ ADD EXERCISE" below.',
-                              style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.platinum,
-                              ),
-                              textAlign: TextAlign.center,
+                  // Reorderable Exercise Sequence List — immediately visible with zero vertical buffer
+                  Expanded(
+                    child: exercises.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'No exercises in workout.\nTap "+ ADD EXERCISE" below.',
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    color: AppColors.platinum,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 16),
+                                FilledButton.icon(
+                                  onPressed: _openAddExerciseModal,
+                                  icon: const Icon(
+                                    Icons.add_rounded,
+                                    size: 16,
+                                    color: AppColors.onPrimary,
+                                  ),
+                                  label: Text(
+                                    'ADD EXERCISE',
+                                    style: AppTypography.bodySmall.copyWith(
+                                      fontSize: 12.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.onPrimary,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: AppColors.onPrimary,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 16),
-                            FilledButton.icon(
-                              onPressed: _openAddExerciseModal,
-                              icon: const Icon(
-                                Icons.add_rounded,
-                                size: 16,
-                                color: AppColors.onPrimary,
+                          )
+                        : ReorderableListView.builder(
+                            padding: EdgeInsets.only(
+                              top: 8,
+                              bottom:
+                                  180 + MediaQuery.paddingOf(context).bottom,
+                            ),
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: exercises.length,
+                            // ignore: deprecated_member_use
+                            onReorder: notifier.reorderExercises,
+                            footer: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                32,
                               ),
-                              label: Text(
-                                'ADD EXERCISE',
-                                style: AppTypography.bodySmall.copyWith(
-                                  fontSize: 12.0,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.onPrimary,
-                                  letterSpacing: 0.6,
+                              child: OutlinedButton.icon(
+                                onPressed: _openAddExerciseModal,
+                                icon: const Icon(
+                                  Icons.add_rounded,
+                                  size: 18,
+                                  color: AppColors.pureWhite,
+                                ),
+                                label: Text(
+                                  'ADD EXERCISE',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    fontSize: 12.0,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.pureWhite,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(
+                                    color: AppColors.steel,
+                                    width: 1.2,
+                                  ),
+                                  backgroundColor: AppColors.charcoal
+                                      .withValues(alpha: 0.6),
+                                  foregroundColor: AppColors.pureWhite,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
                               ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: AppColors.onPrimary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                  vertical: 10,
-                                ),
-                              ),
                             ),
-                          ],
-                        ),
-                      )
-                    : ReorderableListView.builder(
-                        padding: EdgeInsets.only(
-                          top: 8,
-                          bottom: 180 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: exercises.length,
-                        // ignore: deprecated_member_use
-                        onReorder: notifier.reorderExercises,
-                        footer: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                          child: OutlinedButton.icon(
-                            onPressed: _openAddExerciseModal,
-                            icon: const Icon(
-                              Icons.add_rounded,
-                              size: 18,
-                              color: AppColors.pureWhite,
-                            ),
-                            label: Text(
-                              'ADD EXERCISE',
-                              style: AppTypography.bodySmall.copyWith(
-                                fontSize: 12.0,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.pureWhite,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
-                                color: AppColors.steel,
-                                width: 1.2,
-                              ),
-                              backgroundColor: AppColors.charcoal.withValues(
-                                alpha: 0.6,
-                              ),
-                              foregroundColor: AppColors.pureWhite,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                        ),
-                        itemBuilder: (context, index) {
-                          final exercise = exercises[index];
-                          final isExpanded =
-                              expandedExerciseId == exercise.exerciseId;
-                          final isSuperset = exercise.supersetGroupId != null;
-                          final hasPrevSuperset =
-                              isSuperset &&
-                              index > 0 &&
-                              exercises[index - 1].supersetGroupId ==
-                                  exercise.supersetGroupId;
+                            itemBuilder: (context, index) {
+                              final exercise = exercises[index];
+                              final isExpanded =
+                                  expandedExerciseId == exercise.exerciseId;
+                              final isSuperset =
+                                  exercise.supersetGroupId != null;
+                              final hasPrevSuperset =
+                                  isSuperset &&
+                                  index > 0 &&
+                                  exercises[index - 1].supersetGroupId ==
+                                      exercise.supersetGroupId;
 
-                          return ExerciseSequenceCard(
-                            key: ValueKey(exercise.exerciseId),
-                            exercise: exercise,
-                            index: index,
-                            isExpanded: isExpanded,
-                            isLinkedWithPrevious: hasPrevSuperset,
-                            onToggleExpand: () {
-                              notifier.toggleExerciseExpand(
-                                exercise.exerciseId,
+                              return ExerciseSequenceCard(
+                                key: ValueKey(exercise.exerciseId),
+                                exercise: exercise,
+                                index: index,
+                                isExpanded: isExpanded,
+                                isLinkedWithPrevious: hasPrevSuperset,
+                                onToggleExpand: () {
+                                  notifier.toggleExerciseExpand(
+                                    exercise.exerciseId,
+                                  );
+                                },
                               );
                             },
-                          );
-                        },
-                      ),
+                          ),
+                  ),
+                ],
               ),
+
+              // Docked Floating Rest Timer Bar at Bottom
+              // Leave the numeric fields usable while the keyboard is open.
+              // Countdown state and background alerts continue in the provider.
+              if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: FloatingRestTimerBar(),
+                ),
             ],
           ),
-
-          // Docked Floating Rest Timer Bar at Bottom
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: FloatingRestTimerBar(),
-          ),
-        ],
+        ),
       ),
     );
   }
