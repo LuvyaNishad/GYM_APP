@@ -8,6 +8,7 @@ import 'hive_service.dart';
 import 'pedometer_service.dart';
 import 'supabase_service.dart';
 import 'avatar_service.dart';
+import 'account_deletion_service.dart';
 
 enum SyncStatus {
   idle,
@@ -109,6 +110,29 @@ class SyncService extends Notifier<SyncState> {
   Future<void>? _running;
   int _failures = 0;
   bool _disposed = false;
+  bool _deleting = false;
+  Future<void> pauseForAccountDeletion() async {
+    _deleting = true;
+    _debounce?.cancel();
+    _retry?.cancel();
+    _poll?.cancel();
+    _poll = null;
+    await _running;
+  }
+
+  /// Only a request known not to have started may restore cloud uploads.
+  void resumeAfterUnstartedDeletion() {
+    if (_disposed) return;
+    final hive = ref.read(hiveServiceProvider);
+    if ((hive.ownerUserId != null &&
+            HiveService.isAccountDeleted(hive.ownerUserId!)) ||
+        hive.getSetting<bool>(AccountDeletionService.pendingKey) == true) {
+      return;
+    }
+    _deleting = false;
+    start();
+  }
+
   @override
   SyncState build() {
     _disposed = false;
@@ -128,6 +152,7 @@ class SyncService extends Notifier<SyncState> {
     }
     final subscription = HiveService.dataChanges.listen((workspace) {
       if (_disposed ||
+          _deleting ||
           workspace != hive.workspaceId ||
           _running != null ||
           _engine == null) {
@@ -153,6 +178,7 @@ class SyncService extends Notifier<SyncState> {
 
   /// Started by the application lifecycle, not by simply rendering an icon.
   void start() {
+    if (_disposed || _deleting) return;
     _poll ??= Timer.periodic(const Duration(minutes: 1), (_) => syncAll());
     unawaited(syncAll());
   }
@@ -178,7 +204,7 @@ class SyncService extends Notifier<SyncState> {
   }
 
   Future<void> syncAll() {
-    if (_disposed) return Future.value();
+    if (_disposed || _deleting) return Future.value();
     return _running ??= _sync().whenComplete(() => _running = null);
   }
 
@@ -195,7 +221,7 @@ class SyncService extends Notifier<SyncState> {
       if (_disposed) return;
       _failures = 0;
       _refresh();
-      if (state.pendingCount > state.conflicts.length) {
+      if (!_deleting && state.pendingCount > state.conflicts.length) {
         _retry = Timer(const Duration(seconds: 2), syncAll);
       }
     } catch (error, stack) {
@@ -220,7 +246,9 @@ class SyncService extends Notifier<SyncState> {
         );
       }
       _failures = (_failures + 1).clamp(1, 6);
-      _retry = Timer(Duration(seconds: 5 * (1 << (_failures - 1))), syncAll);
+      if (!_deleting) {
+        _retry = Timer(Duration(seconds: 5 * (1 << (_failures - 1))), syncAll);
+      }
     }
   }
 

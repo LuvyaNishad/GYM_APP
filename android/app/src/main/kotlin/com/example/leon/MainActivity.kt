@@ -30,6 +30,17 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "leon/app_info")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "read") { result.notImplemented() }
+                else {
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    val code = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+                    result.success(mapOf("App" to "AEON", "Version" to (info.versionName ?: "Unavailable"),
+                        "Build" to code.toString(), "Platform" to "Android ${android.os.Build.VERSION.RELEASE}",
+                        "Device" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"))
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "leon/health")
             .setMethodCallHandler(healthReader::handle)
         exportFiles = ExportFiles(this)

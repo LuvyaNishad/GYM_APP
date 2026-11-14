@@ -4,6 +4,7 @@ import 'hive_service.dart';
 import 'supabase_service.dart';
 import 'sync_service.dart';
 import 'avatar_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Session identity selects storage; record contents never select an owner.
 class AccountWorkspaceService {
@@ -14,6 +15,10 @@ class AccountWorkspaceService {
   static const importSourceKey = 'pending_guest_import_source_v1';
 
   Future<HiveService> selectSession() async {
+    final previousOwner = supabase.currentUserId;
+    if (previousOwner != null && HiveService.isAccountDeleted(previousOwner)) {
+      await supabase.client.auth.signOut(scope: SignOutScope.local);
+    }
     final user = supabase.currentUser;
     final current = HiveService.activeWorkspaceId;
     final workspace = user == null

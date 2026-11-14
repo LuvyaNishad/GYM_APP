@@ -105,6 +105,9 @@ class CloudSyncEngine {
   }
 
   String _owner() {
+    if (hive.getSetting<bool>('account_deletion_pending_v1') == true) {
+      throw StateError('Finish account deletion before syncing.');
+    }
     final owner = hive.ownerUserId;
     if (owner == null || owner != transport.currentUserId) {
       throw StateError('Sign in to this workspace before syncing.');

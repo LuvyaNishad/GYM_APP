@@ -18,6 +18,13 @@ final class WorkoutNativeServices: NSObject, UIDocumentPickerDelegate, AVAudioPl
     super.init()
     expireAbsentTimer()
     self.controller = controller
+    FlutterMethodChannel(name:"leon/app_info", binaryMessenger:controller.binaryMessenger)
+      .setMethodCallHandler { call,result in
+        guard call.method == "read" else {result(FlutterMethodNotImplemented);return}
+        result(["App":"AEON", "Version":Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "Unavailable",
+          "Build":Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "Unavailable",
+          "Platform":"iOS \(UIDevice.current.systemVersion)", "Device":UIDevice.current.model])
+      }
     FlutterMethodChannel(name:"leon/files", binaryMessenger:controller.binaryMessenger)
       .setMethodCallHandler { [weak self] call,result in self?.files(call,result) }
     FlutterMethodChannel(name:"leon/rest", binaryMessenger:controller.binaryMessenger)

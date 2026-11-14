@@ -10,6 +10,8 @@ import '../../services/auth_service.dart';
 import '../../services/backup_service.dart';
 import '../../services/hive_service.dart';
 import '../../services/supabase_service.dart';
+import '../../services/account_deletion_service.dart';
+import '../../features/profile/screens/delete_account_screen.dart';
 import '../../state/app_providers.dart';
 import '../theme/app_theme.dart';
 import '../router/app_router.dart';
@@ -178,7 +180,13 @@ class _WorkspaceAppState extends State<WorkspaceApp> {
     }
     return UncontrolledProviderScope(
       container: _container!,
-      child: _entry
+      child:
+          _container!
+                  .read(hiveServiceProvider)
+                  .getSetting<bool>(AccountDeletionService.pendingKey) ==
+              true
+          ? MaterialApp(theme: AppTheme.dark, home: const DeleteAccountScreen())
+          : _entry
           ? _AccountEntry(
               service: _service,
               onReady: () {

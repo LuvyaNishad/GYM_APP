@@ -27,6 +27,8 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/avatar_editor_sheet.dart';
 import '../widgets/export_data_dialog.dart';
 import '../widgets/report_preview_dialog.dart';
+import 'app_support_screen.dart';
+import 'delete_account_screen.dart';
 import '../../authentication/providers/auth_provider.dart';
 import '../../../services/sync_service.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
@@ -109,6 +111,48 @@ class ProfileScreen extends ConsumerWidget {
                         const _CloudAccountCard(),
                         const SizedBox(height: 12),
                         const _AccountActionsCard(),
+                        const SizedBox(height: 12),
+                        AccountSection(
+                          title: 'HELP & PRIVACY',
+                          children: [
+                            for (final item in <(String, IconData, Widget)>[
+                              (
+                                'About AEON',
+                                Icons.info_outline_rounded,
+                                const AppSupportScreen(),
+                              ),
+                              (
+                                'Report a problem',
+                                Icons.help_outline_rounded,
+                                const AppSupportScreen(report: true),
+                              ),
+                              (
+                                'Privacy & data',
+                                Icons.privacy_tip_outlined,
+                                const PrivacyScreen(),
+                              ),
+                              if (ref.watch(authProvider).userId != null)
+                                (
+                                  'Delete account',
+                                  Icons.delete_outline_rounded,
+                                  const DeleteAccountScreen(),
+                                ),
+                            ])
+                              AccountRow(
+                                title: item.$1,
+                                icon: item.$2,
+                                onTap: () =>
+                                    Navigator.of(
+                                      context,
+                                      rootNavigator: true,
+                                    ).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => item.$3,
+                                      ),
+                                    ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
