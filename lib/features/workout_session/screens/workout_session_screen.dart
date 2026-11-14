@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../providers/rest_timer_provider.dart';
 import '../../../state/app_providers.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +14,12 @@ import '../widgets/floating_rest_timer_bar.dart';
 import '../../dashboard/providers/workout_rotation_provider.dart';
 import '../widgets/workout_summary_dialog.dart';
 import '../../../services/workout_service.dart';
-import '../../../models/workout_model.dart';
+import '../../../core/utils/measurement_units.dart';
+import '../../workout_completion/models/workout_completion_report.dart';
+import '../../workout_completion/screens/workout_finish_screen.dart';
+import '../../workout_completion/screens/workout_achievements_page.dart';
+import '../../workout_completion/services/workout_achievement_service.dart';
+import '../../workout_completion/services/completion_feedback_service.dart';
 import '../../workout_story/screens/workout_story_screen.dart';
 
 /// Active Workout Session screen — "Active Mode."
@@ -56,6 +63,8 @@ class WorkoutSessionScreen extends ConsumerStatefulWidget {
 }
 
 class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
+  bool _finishing = false;
+
   @override
   void initState() {
     super.initState();
@@ -145,6 +154,16 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   }
 
   Future<void> _handleFinishWorkout() async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _finishWorkout();
+    } finally {
+      _finishing = false;
+    }
+  }
+
+  Future<void> _finishWorkout() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final notifier = ref.read(activeSessionProvider.notifier);
     final wasPaused = ref.read(activeSessionProvider).isPaused;
@@ -173,35 +192,89 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     }
     if (saved == true && mounted) {
       final navigator = Navigator.of(context, rootNavigator: true);
-      WorkoutModel? workout;
-      if (createStory) {
-        try {
-          workout = await ref
-              .read(workoutServiceProvider)
-              .fetchWorkout(session.workoutId);
-        } catch (_) {
-          // Persistence already succeeded. Close the finished session even if
-          // its saved story data cannot be read; never submit the workout again.
+      final workouts = ref.read(workoutServiceProvider);
+      final cues = ref.read(completionFeedbackServiceProvider);
+      final usePounds = ref.read(measurementUnitsProvider).imperialWeight;
+      WorkoutCompletionReport? report;
+      try {
+        final workout = await workouts.fetchWorkout(session.workoutId);
+        if (workout != null) {
+          report = const WorkoutAchievementService().buildReport(
+            workout: workout,
+            history: workouts.readWorkouts(),
+          );
         }
+      } catch (_) {
+        // Saving already succeeded. A summary read failure must never cause
+        // another save or return to an active session that has been cleared.
       }
       if (!mounted) return;
       await Navigator.of(context).maybePop();
-      final savedWorkout = workout;
-      if (savedWorkout != null && navigator.mounted) {
-        await navigator.push<void>(
-          MaterialPageRoute(
-            builder: (_) => WorkoutStoryScreen(workout: savedWorkout),
-          ),
-        );
-      } else if (createStory && navigator.mounted) {
+      final completed = report;
+      if (completed == null && navigator.mounted) {
         ScaffoldMessenger.maybeOf(navigator.context)?.showSnackBar(
           const SnackBar(
             content: Text(
-              'Workout saved. Open it in History to create your story.',
+              'Workout saved. Open it in History to review it or create your story.',
             ),
           ),
         );
+        return;
       }
+      if (completed == null || !navigator.mounted) return;
+      void feedback() => unawaited(
+        cues
+            .celebrate(
+              workoutId: completed.workout.id,
+              confirmedSaved: true,
+              hasPersonalRecords: completed.hasPersonalRecords,
+              hasNewAchievements: completed.newlyEarned.isNotEmpty,
+            )
+            .catchError((Object _) {}),
+      );
+      if (createStory) {
+        feedback();
+        await navigator
+            .push<void>(
+              MaterialPageRoute(
+                builder: (_) => WorkoutStoryScreen(workout: completed.workout),
+              ),
+            )
+            .whenComplete(cues.stop);
+        return;
+      }
+      var openingStory = false;
+      await navigator
+          .push<void>(
+            MaterialPageRoute(
+              builder: (_) => WorkoutFinishScreen(
+                report: completed,
+                usePounds: usePounds,
+                onFeedback: feedback,
+                onDone: () => navigator.maybePop(),
+                onViewAchievements: () => navigator.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const WorkoutAchievementsPage(),
+                  ),
+                ),
+                onCreateStory: () async {
+                  if (openingStory || !navigator.mounted) return;
+                  openingStory = true;
+                  try {
+                    await navigator.push<void>(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            WorkoutStoryScreen(workout: completed.workout),
+                      ),
+                    );
+                  } finally {
+                    openingStory = false;
+                  }
+                },
+              ),
+            ),
+          )
+          .whenComplete(cues.stop);
     }
   }
 

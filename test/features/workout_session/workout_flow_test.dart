@@ -11,6 +11,7 @@ import 'package:leon/features/workout_builder/providers/splits_provider.dart';
 import 'package:leon/features/workout_builder/screens/workout_builder_screen.dart';
 import 'package:leon/features/workout_session/providers/active_session_provider.dart';
 import 'package:leon/features/workout_session/screens/workout_session_screen.dart';
+import 'package:leon/features/workout_completion/screens/workout_finish_screen.dart';
 import 'package:leon/services/hive_service.dart';
 import '../../helpers/memory_hive_service.dart';
 
@@ -92,6 +93,10 @@ void main() {
       final saved = container.read(historyWorkoutsProvider).single;
       expect(saved.exercises.single.sets.single.weightKg, 40);
       expect(saved.totalVolumeKg, 400);
+      expect(find.byType(WorkoutFinishScreen), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkoutSessionScreen), findsNothing);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,

@@ -9,6 +9,8 @@ import 'package:leon/core/theme/app_theme.dart';
 import 'package:leon/features/workout_session/models/active_session_state.dart';
 import 'package:leon/features/workout_session/providers/active_session_provider.dart';
 import 'package:leon/features/workout_session/screens/workout_session_screen.dart';
+import 'package:leon/features/workout_completion/screens/workout_finish_screen.dart';
+import 'package:leon/features/workout_completion/models/workout_completion_report.dart';
 import 'package:leon/features/workout_story/models/story_design.dart';
 import 'package:leon/features/workout_story/screens/workout_story_screen.dart';
 import 'package:leon/features/workout_story/services/story_storage_service.dart';
@@ -165,6 +167,49 @@ Future<void> _dispose(WidgetTester tester, _Fixture fixture) async {
 
 void main() {
   testWidgets(
+    'saved workout shows truthful finish rewards and creates a story without saving again',
+    (tester) async {
+      final fixture = await _mount(tester);
+      fixture.workouts.saveGate = Completer<void>();
+      await tester.ensureVisible(find.text('SAVE WORKOUT'));
+      await tester.tap(find.text('SAVE WORKOUT'));
+      await tester.pump();
+      expect(find.byType(WorkoutFinishScreen), findsNothing);
+      expect(fixture.container.read(activeSessionProvider).isActive, isTrue);
+      fixture.workouts.saveGate!.complete();
+      await _completeNavigation(tester);
+      final finish = tester.widget<WorkoutFinishScreen>(
+        find.byType(WorkoutFinishScreen),
+      );
+      expect(finish.report.workout.id, fixture.workoutId);
+      expect(finish.report.workingSets, 1);
+      expect(finish.report.totalVolumeKg, 400);
+      expect(finish.report.records, isEmpty);
+      expect(
+        finish.report.newlyEarned.single.kind,
+        AchievementKind.firstWorkout,
+      );
+      expect(fixture.container.read(activeSessionProvider).isActive, isFalse);
+      finish.onCreateStory();
+      finish.onCreateStory();
+      await _completeNavigation(tester);
+      expect(find.byType(WorkoutStoryScreen), findsOneWidget);
+      expect(fixture.workouts.saveCalls, 1);
+      expect(fixture.hive.documentWrites, 1);
+      fixture.router.routerDelegate.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkoutFinishScreen), findsOneWidget);
+      finish.onDone();
+      await tester.pumpAndSettle();
+      expect(find.text('Workout home'), findsOneWidget);
+      expect(find.byType(WorkoutSessionScreen), findsNothing);
+      expect(fixture.workouts.saveCalls, 1);
+      expect(tester.takeException(), isNull);
+      await _dispose(tester, fixture);
+    },
+  );
+
+  testWidgets(
     'save and create story submits once and opens the normalized saved workout',
     (tester) async {
       final fixture = await _mount(tester);
@@ -180,6 +225,7 @@ void main() {
       expect(fixture.workouts.saveCalls, 1);
       expect(fixture.workouts.fetchCalls, 0);
       expect(find.byType(WorkoutStoryScreen), findsNothing);
+      expect(find.byType(WorkoutFinishScreen), findsNothing);
       fixture.workouts.saveGate!.complete();
       await _completeNavigation(tester);
       final editor = tester.widget<WorkoutStoryScreen>(
