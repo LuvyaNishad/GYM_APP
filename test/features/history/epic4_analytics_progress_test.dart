@@ -1,6 +1,7 @@
 import 'package:leon/services/hive_service.dart';
 import '../../helpers/memory_hive_service.dart';
 import 'package:flutter/material.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leon/core/utils/strength_math.dart';
@@ -179,20 +180,14 @@ void main() {
             allTimeBest1RM: 110.0,
             recentDeltaPercent: 5.0,
             dataPoints: [
-              StrengthDataPoint(
-                date: DateTime.now().subtract(const Duration(days: 14)),
-                weightKg: 90.0,
-                reps: 6,
-                estimated1RM: 108.0,
-                volumeKg: 2700.0,
-              ),
-              StrengthDataPoint(
-                date: DateTime.now().subtract(const Duration(days: 2)),
-                weightKg: 95.0,
-                reps: 5,
-                estimated1RM: 110.8,
-                volumeKg: 2850.0,
-              ),
+              for (var i = 15; i >= 0; i--)
+                StrengthDataPoint(
+                  date: DateTime.now().subtract(Duration(days: i * 3)),
+                  weightKg: 95.0,
+                  reps: 5,
+                  estimated1RM: 110.8 - i,
+                  volumeKg: 2850.0,
+                ),
             ],
           ),
         ];
@@ -219,10 +214,23 @@ void main() {
         expect(find.text('6M'), findsOneWidget);
         expect(find.text('1Y'), findsOneWidget);
         expect(find.text('ALL'), findsOneWidget);
+        final allData = tester.widget<LineChart>(find.byType(LineChart)).data;
+        expect(allData.lineBarsData.single.spots, hasLength(16));
+        expect(allData.maxX, allData.lineBarsData.single.spots.last.x);
+        expect(find.textContaining(RegExp(r'^\d+k$')), findsNothing);
 
         // Tap '1M' chip
         await tester.tap(find.text('1M'));
         await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<LineChart>(find.byType(LineChart))
+              .data
+              .lineBarsData
+              .single
+              .spots,
+          hasLength(10),
+        );
 
         // Tap Epley footnote to open dialog
         final footnoteFinder = find.textContaining(

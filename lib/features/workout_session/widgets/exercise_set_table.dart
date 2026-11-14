@@ -37,20 +37,20 @@ class ExerciseSetTable extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: const BoxDecoration(
-            color: AppColors.charcoal,
+            color: AppColors.background,
             border: Border(bottom: BorderSide(color: AppColors.steel)),
           ),
           child: Row(
             children: [
               SizedBox(
-                width: exercise.isUnilateral ? 64 : 40,
+                width: exercise.isUnilateral ? 64 : 44,
                 child: Text(
                   exercise.isUnilateral ? 'SET/SIDE' : 'SET',
                   style: AppTypography.monoSmall.copyWith(
                     fontSize: 11.0,
                     fontWeight: FontWeight.w700,
                     color: AppColors.platinum,
-                    letterSpacing: 0.5,
+                    letterSpacing: 0,
                   ),
                 ),
               ),
@@ -86,7 +86,7 @@ class ExerciseSetTable extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               const SizedBox(
-                width: 44,
+                width: 48,
                 child: Center(
                   child: Text(
                     'LOG',
@@ -95,7 +95,7 @@ class ExerciseSetTable extends ConsumerWidget {
                       fontSize: 11.0,
                       fontWeight: FontWeight.w700,
                       color: AppColors.platinum,
-                      letterSpacing: 0.5,
+                      letterSpacing: 0,
                     ),
                   ),
                 ),
@@ -712,13 +712,13 @@ class _BilateralSetRowWidgetState
       color: isCompleted
           ? AppColors.steel.withValues(alpha: 0.15)
           : Colors.transparent,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 1. SET Index badge
           SizedBox(
-            width: 40,
+            width: 44,
             height: 46,
             child: InkWell(
               onTap: widget.onShowSetOptions,
@@ -858,8 +858,6 @@ class _BilateralSetRowWidgetState
                         fontWeight: FontWeight.w500,
                         color: AppColors.platinum,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
@@ -955,8 +953,6 @@ class _BilateralSetRowWidgetState
                         fontWeight: FontWeight.w500,
                         color: AppColors.platinum,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
@@ -967,7 +963,7 @@ class _BilateralSetRowWidgetState
 
           // 4. LOG Checkmark Button (Min 44x44 pt touch target)
           SizedBox(
-            width: 44,
+            width: 48,
             height: 46,
             child: Center(
               child: IconButton(
@@ -1173,7 +1169,7 @@ class _UnilateralSetRowWidgetState
       color: isFullyCompleted
           ? AppColors.steel.withValues(alpha: 0.15)
           : Colors.transparent,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -1340,8 +1336,6 @@ class _UnilateralSetRowWidgetState
                               fontWeight: FontWeight.w500,
                               color: AppColors.platinum,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -1418,8 +1412,6 @@ class _UnilateralSetRowWidgetState
                               fontWeight: FontWeight.w500,
                               color: AppColors.platinum,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -1596,8 +1588,6 @@ class _UnilateralSetRowWidgetState
                               fontWeight: FontWeight.w500,
                               color: AppColors.platinum,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -1675,8 +1665,6 @@ class _UnilateralSetRowWidgetState
                               fontWeight: FontWeight.w500,
                               color: AppColors.platinum,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),

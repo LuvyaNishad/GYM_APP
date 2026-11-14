@@ -9198,5 +9198,85 @@
       "seated-dumbbell-shoulder-press",
       "arnold-press"
     ]
+  },
+  {
+    "id": "cable-rear-delt-fly",
+    "name": "Cable Rear Delt Fly",
+    "category": "Shoulders",
+    "sub_category": "Shoulders",
+    "description": "A standing cable fly for the rear deltoids with independently controlled arms.",
+    "primary_muscles": [
+      "rear deltoids"
+    ],
+    "secondary_muscles": [
+      "rhomboids",
+      "middle trapezius",
+      "infraspinatus"
+    ],
+    "equipment": [
+      "cable"
+    ],
+    "primary_equipment": "cable",
+    "movement_pattern": "horizontal_pull",
+    "exercise_type": "isolation",
+    "difficulty": "beginner to intermediate",
+    "tags": [
+      "shoulders",
+      "cable",
+      "exercise-library"
+    ],
+    "instructions": [
+      "Set two pulleys near shoulder height and hold the opposite handles with arms in front of you",
+      "Stand balanced with ribs down and a slight bend in your elbows",
+      "Open your arms in a wide arc without shrugging or leaning back",
+      "Return under control and use a comfortable shoulder range"
+    ],
+    "coaching_notes": "Use a light load and keep the elbow angle steady.",
+    "logging_suggestions": "record sets, reps, load (if applicable), and rest; for timed holds/carries, record duration or distance.",
+    "default_rest_seconds": 60,
+    "is_custom": false,
+    "alternatives": [
+      "machine-rear-delt-fly"
+    ]
+  },
+  {
+    "id": "smith-machine-overhead-press",
+    "name": "Smith Machine Overhead Press",
+    "category": "Shoulders",
+    "sub_category": "Shoulders",
+    "description": "A seated overhead press using the guided bar of a Smith machine.",
+    "primary_muscles": [
+      "anterior deltoids",
+      "medial deltoids"
+    ],
+    "secondary_muscles": [
+      "triceps",
+      "upper trapezius"
+    ],
+    "equipment": [
+      "smith machine"
+    ],
+    "primary_equipment": "machine",
+    "movement_pattern": "vertical_push",
+    "exercise_type": "compound",
+    "difficulty": "beginner to intermediate",
+    "tags": [
+      "shoulders",
+      "smith machine",
+      "exercise-library"
+    ],
+    "instructions": [
+      "Position a bench with back support so the bar travels in front of your face",
+      "Set the safety stops and choose a comfortable grip just outside shoulder width",
+      "Unrack and press overhead without forcing your lower back to arch",
+      "Lower toward your upper chest only as far as your shoulders comfortably allow; rerack securely"
+    ],
+    "coaching_notes": "Adjust the bench to the machine?s bar path. Use the safety stops and avoid forcing an uncomfortable range.",
+    "logging_suggestions": "record sets, reps, load (if applicable), and rest; for timed holds/carries, record duration or distance.",
+    "default_rest_seconds": 120,
+    "is_custom": false,
+    "alternatives": [
+      "machine-shoulder-press"
+    ]
   }
 ]

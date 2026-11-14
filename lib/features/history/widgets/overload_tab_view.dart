@@ -121,42 +121,22 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
           child: Row(
             children: [
               for (final ex in exercises) ...[
-                GestureDetector(
-                  onTap: () {
-                    ref
-                        .read(selectedOverloadExerciseIdProvider.notifier)
-                        .select(ex.exerciseId);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ex.exerciseId == selectedId
-                          ? AppColors.pureWhite
-                          : AppColors.charcoal,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: ex.exerciseId == selectedId
-                            ? AppColors.pureWhite
-                            : AppColors.steel.withValues(alpha: 0.5),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Text(
-                      ex.exerciseName,
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontDisplay,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: ex.exerciseId == selectedId
-                            ? AppColors.onyx
-                            : AppColors.textSecondary,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
+                ChoiceChip(
+                  label: Text(ex.exerciseName),
+                  selected: ex.exerciseId == currentEx.exerciseId,
+                  onSelected: (_) => ref
+                      .read(selectedOverloadExerciseIdProvider.notifier)
+                      .select(ex.exerciseId),
+                  selectedColor: AppColors.primary.withValues(alpha: .16),
+                  checkmarkColor: AppColors.primary,
+                  backgroundColor: AppColors.background,
+                  side: const BorderSide(color: AppColors.subtleBorder),
+                  labelStyle: AppTypography.bodySmall.copyWith(
+                    color: ex.exerciseId == currentEx.exerciseId
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
                   ),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                 ),
                 const SizedBox(width: 8),
               ],
@@ -170,7 +150,7 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.charcoal,
+            color: AppColors.background,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: AppColors.steel.withValues(alpha: 0.5),
@@ -180,10 +160,14 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                runSpacing: 12,
                 children: [
                   Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -198,6 +182,7 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
                       ),
                       const SizedBox(height: 4),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
@@ -269,68 +254,52 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
               const SizedBox(height: 16),
 
               // ── Time Range Filter Row ────────────────────────────────────
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              const Text(
+                'PROGRESSION CURVE',
+                style: TextStyle(
+                  fontFamily: AppTypography.fontBody,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                  letterSpacing: .8,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
                 children: [
-                  const Text(
-                    'PROGRESSION CURVE',
-                    style: TextStyle(
-                      fontFamily: AppTypography.fontBody,
-                      fontSize: 11.0,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                      letterSpacing: 0.8,
+                  for (final range in ['1M', '3M', '6M', '1Y', 'ALL'])
+                    ChoiceChip(
+                      label: Text(range),
+                      showCheckmark: false,
+                      selected: _selectedRange == range,
+                      onSelected: (_) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _selectedRange = range);
+                      },
+                      selectedColor: AppColors.primary.withValues(alpha: .16),
+                      backgroundColor: AppColors.background,
+                      side: const BorderSide(color: AppColors.subtleBorder),
+                      labelStyle: AppTypography.monoSmall.copyWith(
+                        color: _selectedRange == range
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                      ),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
                     ),
-                  ),
-                  Row(
-                    children: [
-                      for (final range in ['1M', '3M', '6M', '1Y', 'ALL']) ...[
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _selectedRange = range);
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.only(left: 4),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _selectedRange == range
-                                  ? AppColors.primary
-                                  : AppColors.onyx,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: _selectedRange == range
-                                    ? AppColors.primary
-                                    : AppColors.steel.withValues(alpha: 0.4),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: Text(
-                              range,
-                              style: TextStyle(
-                                fontFamily: AppTypography.fontMono,
-                                fontSize: 11.0,
-                                fontWeight: FontWeight.w700,
-                                color: _selectedRange == range
-                                    ? AppColors.onyx
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
                 ],
               ),
+              const SizedBox(height: 20),
 
-              const SizedBox(height: 16),
-
-              // ── fl_chart Line Chart ──────────────────────────────────────
-              SizedBox(height: 160, child: _buildStrengthLineChart(currentEx)),
+              SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                    ? 240
+                    : 200,
+                child: RepaintBoundary(
+                  child: _buildStrengthLineChart(currentEx),
+                ),
+              ),
 
               const SizedBox(height: 12),
 
@@ -375,7 +344,7 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.charcoal,
+            color: AppColors.background,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: AppColors.steel.withValues(alpha: 0.5),
@@ -385,12 +354,21 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
                 children: [
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('🏆 ', style: TextStyle(fontSize: 16)),
+                      const Icon(
+                        Icons.emoji_events_outlined,
+                        size: 18,
+                        color: AppColors.platinum,
+                      ),
+                      const SizedBox(width: 6),
                       Text(
                         'PR TROPHY WALL',
                         style: const TextStyle(
@@ -460,8 +438,11 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
                           width: 0.8,
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 16,
+                        runSpacing: 10,
                         children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -577,8 +558,14 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 22,
-              interval: 1,
+              reservedSize: MediaQuery.textScalerOf(context).scale(11) + 14,
+              interval:
+                  ((points.length - 1) /
+                          (MediaQuery.textScalerOf(context).scale(1) > 1.3
+                              ? 2
+                              : 4))
+                      .ceilToDouble()
+                      .clamp(1, double.infinity),
               getTitlesWidget: (val, meta) {
                 final idx = val.toInt();
                 if (idx < 0 || idx >= points.length) {
@@ -602,10 +589,13 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 34,
+              minIncluded: false,
+              maxIncluded: false,
+              interval: ((finalMaxY - finalMinY) / 3).clamp(5.0, 50.0),
+              reservedSize: MediaQuery.textScalerOf(context).scale(28) + 12,
               getTitlesWidget: (val, meta) {
                 return Text(
-                  '${val.toInt()}k',
+                  '${val.toInt()}',
                   style: const TextStyle(
                     fontFamily: AppTypography.fontMono,
                     fontSize: 11.0,
@@ -619,7 +609,7 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
         ),
         borderData: FlBorderData(show: false),
         minX: 0,
-        maxX: (points.length - 1).toDouble().clamp(1.0, 10.0),
+        maxX: (points.length - 1).toDouble().clamp(1.0, double.infinity),
         minY: finalMinY,
         maxY: finalMaxY,
         lineBarsData: [
@@ -654,6 +644,9 @@ class _OverloadTabViewState extends ConsumerState<OverloadTabView> {
           ),
         ],
       ),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 150),
     );
   }
 

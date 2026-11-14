@@ -4,19 +4,15 @@
 /// - Protruding bottom notch tab with grab handle pill (RE4 / HUD aesthetic)
 /// - Collapsible between 1-Week view (when collapsed) and Full Month view (when expanded)
 /// - Direct drag & tap notch interaction with smooth spring animation
-/// - Visual color-coded day highlighting:
-///   * 🟢 Solid Green: Worked out sessions
-///   * ⚪ Solid White: Current day (Today)
-///   * 🔴 Soft Red: Missed scheduled sessions
-///   * ⚫ Slate Dark: Rest / recovery days
-///   * 🟢 Dimmed Green: Previous/adjacent month completed sessions
-///   * 🔵 Cyan Ring: Selected date filter
+/// - Dark day tiles with static attendance light and independent amber selection.
+/// - Neutral outlined today/paused dates; high contrast uses readable status tints.
 /// - Month & year quick-jump navigation (Days, Months, and Years picker grids)
 /// - Selected date filter state integration
 /// - Apple HIG compliant typography (>= 11.0 pt) and WCAG AA contrast (>= 4.5:1)
 library;
 
 import 'package:flutter/material.dart';
+import '../../../core/providers/local_date_provider.dart';
 import 'package:leon/core/theme/app_typography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/notched_header_painter.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../../dashboard/widgets/bento_edge_glow.dart';
 import '../providers/history_provider.dart';
 
 enum _CalendarNavView { days, months, years }
@@ -85,7 +82,7 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = ref.read(localDateProvider);
     _displayedMonth = widget.initialMonth ?? DateTime(now.year, now.month, 1);
     _focusedDate = DateTime(now.year, now.month, now.day);
     _yearAnchor = _displayedMonth.year;
@@ -95,6 +92,14 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
       duration: const Duration(milliseconds: 260),
       value: widget.initialCollapsed ? 0.0 : 1.0,
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _collapseController.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 260);
   }
 
   @override
@@ -233,7 +238,7 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
           },
           child: CustomPaint(
             painter: NotchedHeaderPainter(
-              backgroundColor: AppColors.charcoal,
+              backgroundColor: AppColors.background,
               borderColor: AppColors.steel.withValues(alpha: 0.5),
               handleColor: AppColors.platinum.withValues(alpha: 0.5),
               bottomRadius: 24.0,
@@ -261,7 +266,9 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
 
                       // Animated Switcher: Days Grid vs Months vs Years
                       AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 200),
                         switchInCurve: Curves.easeOutCubic,
                         switchOutCurve: Curves.easeInCubic,
                         child: switch (_navView) {
@@ -325,120 +332,69 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
 
   Widget _buildHeader() {
     final monthName = _monthNames[_displayedMonth.month - 1];
-
-    return Row(
-      children: [
-        // Previous Button
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.pureWhite,
-            size: 20,
-          ),
-          onPressed: _onPrevPressed,
-        ),
-
-        // Quick Nav: Month | Year
-        Expanded(
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _navView = (_navView == _CalendarNavView.months)
-                          ? _CalendarNavView.days
-                          : _CalendarNavView.months;
-                    });
-                  },
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: _navView == _CalendarNavView.months
-                          ? AppColors.amber.withValues(alpha: 0.15)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      monthName.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontBody,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.0,
-                        color: _navView == _CalendarNavView.months
-                            ? AppColors.amber
-                            : AppColors.pureWhite,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                '|',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-              ),
-              SizedBox(
-                width: 72,
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _navView = (_navView == _CalendarNavView.years)
-                          ? _CalendarNavView.days
-                          : _CalendarNavView.years;
-                      _yearAnchor = _displayedMonth.year;
-                    });
-                  },
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: _navView == _CalendarNavView.years
-                          ? AppColors.amber.withValues(alpha: 0.15)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '${_displayedMonth.year}',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontMono,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: _navView == _CalendarNavView.years
-                            ? AppColors.amber
-                            : AppColors.pureWhite,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    Widget choice(String label, _CalendarNavView view) => Semantics(
+      selected: _navView == view,
+      child: TextButton(
+        onPressed: () => setState(() {
+          _navView = _navView == view ? _CalendarNavView.days : view;
+          if (view == _CalendarNavView.years) {
+            _yearAnchor = _displayedMonth.year;
+          }
+        }),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          foregroundColor: _navView == view
+              ? AppColors.amber
+              : AppColors.pureWhite,
+          backgroundColor: _navView == view
+              ? AppColors.amber.withValues(alpha: .15)
+              : Colors.transparent,
+          textStyle: AppTypography.bodyMedium.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.5,
           ),
         ),
-
-        // Next Button
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          icon: const Icon(
-            Icons.chevron_right_rounded,
-            color: AppColors.pureWhite,
-            size: 20,
-          ),
-          onPressed: _onNextPressed,
-        ),
-      ],
+        child: Text(label, textAlign: TextAlign.center),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            constraints.maxWidth < 380 ||
+            MediaQuery.textScalerOf(context).scale(13) > 18;
+        final month = choice(monthName.toUpperCase(), _CalendarNavView.months);
+        final year = choice('${_displayedMonth.year}', _CalendarNavView.years);
+        return Row(
+          children: [
+            IconButton(
+              tooltip: 'Previous calendar page',
+              onPressed: _onPrevPressed,
+              icon: const Icon(Icons.chevron_left_rounded),
+            ),
+            Expanded(
+              child: stacked
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [month, year],
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(child: month),
+                        year,
+                      ],
+                    ),
+            ),
+            IconButton(
+              tooltip: 'Next calendar page',
+              onPressed: _onNextPressed,
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -561,7 +517,7 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
               selected: isSelected,
               button: true,
               child: SizedBox(
-                height: 36,
+                height: 48,
                 child: _buildDayCell(
                   date: date,
                   isCurrentMonth: isCurrentMonth,
@@ -584,109 +540,66 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
     required bool isSelected,
     required DayStatus status,
   }) {
-    Color? circleBg;
-    Border? circleBorder;
-    Color textColor;
-    FontWeight fontWeight = FontWeight.w600;
-
-    if (isToday) {
-      // Current day with a solid neutral badge
-      circleBg = AppColors.pureWhite;
-      textColor = AppColors.onyx;
-      fontWeight = FontWeight.w800;
-    } else if (status == DayStatus.workedOut) {
-      if (isCurrentMonth) {
-        // Current month completed day: solid silver
-        circleBg = AppColors.platinum;
-        textColor = AppColors.onyx;
-        fontWeight = FontWeight.w800;
-      } else {
-        // Adjacent-month completed day: neutral tint and readable date
-        circleBg = AppColors.platinum.withValues(alpha: 0.18);
-        circleBorder = Border.all(
-          color: AppColors.platinum.withValues(alpha: 0.35),
-          width: 0.8,
-        );
-        textColor = AppColors.textMuted;
-        fontWeight = FontWeight.w600;
-      }
-    } else if (status == DayStatus.missed) {
-      if (isCurrentMonth) {
-        // Missed day in current month: amber warning
-        circleBg = AppColors.warning.withValues(alpha: 0.16);
-        circleBorder = Border.all(
-          color: AppColors.warning.withValues(alpha: 0.45),
-          width: 0.8,
-        );
-        textColor = AppColors.warning;
-        fontWeight = FontWeight.w700;
-      } else {
-        // Adjacent-month missed day: warning tint and readable date
-        circleBg = AppColors.warning.withValues(alpha: 0.08);
-        textColor = AppColors.textMuted;
-      }
-    } else if (status == DayStatus.paused) {
-      circleBg = AppColors.charcoal;
-      circleBorder = Border.all(
-        color: AppColors.platinum.withValues(alpha: .5),
-        width: .8,
-      );
-      textColor = AppColors.textSecondary;
-    } else if (status == DayStatus.rest) {
-      if (isCurrentMonth) {
-        // Rest day in current month: subtle dark grey circle
-        circleBg = AppColors.onyx.withValues(alpha: 0.65);
-        circleBorder = Border.all(
-          color: AppColors.steel.withValues(alpha: 0.35),
-          width: 0.8,
-        );
-        textColor = AppColors.textSecondary;
-      } else {
-        textColor = AppColors.textMuted;
-      }
-    } else {
-      // Future / upcoming day
-      if (isCurrentMonth) {
-        textColor = AppColors.textPrimary;
-      } else {
-        textColor = AppColors.textMuted;
-      }
-    }
-
+    final highContrast = MediaQuery.highContrastOf(context);
+    final light = switch (status) {
+      DayStatus.workedOut => AppColors.activitySteps,
+      DayStatus.missed => AppColors.activityMissed,
+      _ => null,
+    };
+    final diameter = (32 + (MediaQuery.textScalerOf(context).scale(13) - 13))
+        .clamp(32.0, 44.0);
+    final radius = BorderRadius.circular(9);
     return Center(
       child: Container(
-        width: 32,
-        height: 32,
-        alignment: Alignment.center,
+        width: diameter,
+        height: diameter,
+        clipBehavior: Clip.hardEdge,
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.amber.withValues(alpha: 0.15)
-              : Colors.transparent,
-          shape: BoxShape.circle,
-          border: isSelected
-              ? Border.all(color: AppColors.amber, width: 1.6)
-              : null,
+          color: AppColors.background,
+          borderRadius: radius,
         ),
-        child: Container(
-          width: 27,
-          height: 27,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: circleBg,
-            shape: BoxShape.circle,
-            border: circleBorder,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(
+            color: isSelected
+                ? AppColors.warning
+                : isToday || status == DayStatus.paused
+                ? AppColors.platinum
+                : AppColors.subtleBorder,
+            width: isSelected ? 1.6 : 1,
           ),
-          child: Tooltip(
-            message: status == DayStatus.paused
-                ? 'Training paused'
-                : MaterialLocalizations.of(context).formatFullDate(date),
-            child: Text(
-              '${date.day}',
-              style: TextStyle(
-                fontFamily: AppTypography.fontMono,
-                fontSize: 11.5,
-                fontWeight: fontWeight,
-                color: textColor,
+        ),
+        child: CustomPaint(
+          painter: light == null || highContrast
+              ? null
+              : BentoEdgeGlowPainter(
+                  placement: BentoGlowPlacement.bottomCenter,
+                  color: light,
+                  radius: 9,
+                  intensity: isCurrentMonth ? .55 : .3,
+                  heightFraction: .7,
+                  maxGlowHeight: 30,
+                  drawRim: false,
+                ),
+          child: Center(
+            child: Tooltip(
+              message: status == DayStatus.paused
+                  ? 'Training paused'
+                  : MaterialLocalizations.of(context).formatFullDate(date),
+              child: Text(
+                '${date.day}',
+                style: TextStyle(
+                  fontFamily: AppTypography.fontMono,
+                  fontSize: 11.5,
+                  fontWeight: isSelected || isToday
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: highContrast && light != null
+                      ? light
+                      : isCurrentMonth
+                      ? AppColors.textPrimary
+                      : AppColors.textMuted,
+                ),
               ),
             ),
           ),
@@ -837,9 +750,9 @@ class _LeonMonthlyCalendarState extends ConsumerState<LeonMonthlyCalendar>
         spacing: 12,
         runSpacing: 8,
         children: [
-          _buildLegendItem(color: AppColors.platinum, label: 'WORKOUT'),
+          _buildLegendItem(color: AppColors.activitySteps, label: 'WORKOUT'),
           _buildLegendItem(color: AppColors.pureWhite, label: 'TODAY'),
-          _buildLegendItem(color: AppColors.warning, label: 'MISSED'),
+          _buildLegendItem(color: AppColors.activityMissed, label: 'MISSED'),
           _buildLegendItem(color: const Color(0xFF64748B), label: 'REST'),
           _buildLegendItem(color: AppColors.platinum, label: 'PAUSED'),
         ],

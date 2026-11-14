@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/glass_card.dart';
+import '../../dashboard/widgets/bento_edge_glow.dart';
 import '../providers/rest_timer_provider.dart';
 import '../providers/active_session_provider.dart';
 
@@ -173,7 +174,21 @@ class FloatingRestTimerBar extends ConsumerWidget {
           borderRadius: 24,
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           blur: true,
-          glowColor: active ? accentColor.withValues(alpha: 0.18) : null,
+          repaintBoundary: true,
+          border: false,
+          boxShadow: const [],
+          gradient: const LinearGradient(
+            colors: [AppColors.background, AppColors.background],
+          ),
+          surfacePainter: BentoEdgeGlowPainter(
+            placement: BentoGlowPlacement.bottomCenter,
+            color: accentColor,
+            radius: 24,
+            intensity: active && !MediaQuery.highContrastOf(context) ? .23 : 0,
+            preserveColor: true,
+            maxGlowHeight: 64,
+            heightFraction: .6,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -257,16 +272,16 @@ class FloatingRestTimerBar extends ConsumerWidget {
                     );
                   },
                 ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Next: $next',
-                  maxLines: 1,
+                  maxLines: largeText ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 11,
-                    color: AppColors.platinum.withValues(alpha: 0.75),
+                    color: AppColors.platinum,
                   ),
                 ),
               ),

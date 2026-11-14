@@ -69,41 +69,33 @@ class HistoryScreen extends ConsumerWidget {
                   // ── Lifetime Tonnage & Level Progress Bar (Below Calendar) ──
                   if (summary.completedWorkoutsCount > 0) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppColors.charcoal,
-                        borderRadius: BorderRadius.circular(14),
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: AppColors.steel.withValues(alpha: 0.4),
+                          color: AppColors.subtleBorder,
                           width: 1.0,
                         ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 16,
+                            runSpacing: 8,
                             children: [
-                              Row(
-                                children: [
-                                  const Text(
-                                    '🏋️ ',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                  Text(
-                                    '${_formatTonnage(summary.totalTonnageKg, ref)} LIFTED',
-                                    style: const TextStyle(
-                                      fontFamily: AppTypography.fontMono,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.pureWhite,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                '${_formatTonnage(summary.totalTonnageKg, ref)} LIFTED',
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontMono,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.pureWhite,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
                               Text(
                                 'NEXT: ${_formatTonnage(summary.nextLevelTonnageTarget, ref)}',
@@ -116,13 +108,13 @@ class HistoryScreen extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 14),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
                               value: summary.levelProgress,
-                              minHeight: 4,
-                              backgroundColor: AppColors.onyx,
+                              minHeight: 5,
+                              backgroundColor: AppColors.charcoal,
                               valueColor: const AlwaysStoppedAnimation<Color>(
                                 AppColors.platinum,
                               ),
@@ -132,7 +124,7 @@ class HistoryScreen extends ConsumerWidget {
                       ),
                     ),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 20),
                   ],
 
                   // ── 3-Segment Controller ─────────────────────────────────
@@ -145,7 +137,7 @@ class HistoryScreen extends ConsumerWidget {
                     },
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 20),
 
                   // ── Active Segment Content ───────────────────────────────
                 ],

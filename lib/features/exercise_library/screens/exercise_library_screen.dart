@@ -33,6 +33,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   void _openDetailSheet(ExerciseLibraryItem exercise) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => ExerciseDetailSheet(
@@ -56,71 +57,55 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     final state = ref.watch(exerciseLibraryProvider);
     final notifier = ref.read(exerciseLibraryProvider.notifier);
 
+    final stackedHeader =
+        MediaQuery.sizeOf(context).width < 430 ||
+        MediaQuery.textScalerOf(context).scale(16.5) > 22;
+    final customButton = TextButton.icon(
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const CustomExerciseCreatorScreen(),
+        ),
+      ),
+      icon: const Icon(Icons.add_rounded, size: 20),
+      label: const Text('CUSTOM'),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.pureWhite,
+        minimumSize: const Size(48, 48),
+        textStyle: AppTypography.labelSmall.copyWith(letterSpacing: 1.5),
+      ),
+    );
     return Scaffold(
       backgroundColor: AppColors.onyx,
       appBar: AppBar(
         backgroundColor: AppColors.onyx,
         elevation: 0,
         centerTitle: false,
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 20,
-                  color: AppColors.pureWhite,
-                ),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            : null,
+        toolbarHeight: stackedHeader
+            ? MediaQuery.textScalerOf(context).scale(20) * 2 + 24
+            : kToolbarHeight,
         title: Text(
           'EXERCISE LIBRARY',
+          maxLines: 2,
           style: AppTypography.headlineMedium.copyWith(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
-            letterSpacing: 1.1,
+            letterSpacing: 1.5,
             color: AppColors.pureWhite,
           ),
         ),
-        actions: [
-          // ── Create Custom Exercise Button ─────────────────────────────
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: TextButton.icon(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const CustomExerciseCreatorScreen(),
+        actions: [if (!stackedHeader) customButton],
+        bottom: stackedHeader
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: customButton,
                   ),
-                );
-              },
-              icon: const Icon(
-                Icons.add_rounded,
-                size: 16,
-                color: AppColors.pureWhite,
-              ),
-              label: Text(
-                'CUSTOM',
-                style: AppTypography.labelSmall.copyWith(
-                  fontSize: 12.0,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: AppColors.pureWhite,
                 ),
-              ),
-              style: TextButton.styleFrom(
-                backgroundColor: AppColors.charcoal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: const BorderSide(color: AppColors.steel, width: 1.0),
-                ),
-              ),
-            ),
-          ),
-        ],
+              )
+            : null,
       ),
       body: SafeArea(
         child: Column(
