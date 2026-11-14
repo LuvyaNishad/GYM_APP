@@ -10,6 +10,8 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files', nargs='*', help='Optional test files; default: all tests.')
+    parser.add_argument('--attempts', type=int, choices=(1, 2), default=1,
+                        help='Default is strict: one run. Two allows an explicit runner-only retry.')
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     paths = [root / file for file in args.files] if args.files else sorted((root / 'test').rglob('*_test.dart'))
@@ -24,7 +26,7 @@ def main():
             raise SystemExit(f'Invalid test path: {path}')
         relative = path.relative_to(root).as_posix()
         name = f'{path.stem}_{hashlib.sha256(relative.encode()).hexdigest()[:8]}'
-        for attempt in range(1, 3):
+        for attempt in range(1, args.attempts + 1):
             log = output / f'{name}_attempt{attempt}.log'
             with log.open('w', encoding='utf-8') as stream:
                 try:
@@ -35,9 +37,11 @@ def main():
                     code = 124
             text = log.read_text(encoding='utf-8', errors='replace')
             runner_only = ('did not complete' in text or 'No tests were found' in text or 'Failed to load' in text) and 'EXCEPTION CAUGHT' not in text and 'Expected:' not in text
-            if code == 0 or not runner_only or attempt == 2:
+            if code == 0 or not runner_only or attempt == args.attempts:
                 break
         count = re.findall(r'\+(\d+)(?: -\d+)?: All tests passed', text)
+        if code == 0 and not count:
+            code = 1  # A missing completion event is not a successful run.
         result = {'file': relative, 'exit': code, 'attempts': attempt, 'tests': int(count[-1]) if count else None, 'log': log.relative_to(root).as_posix()}
         results.append(result)
         print(json.dumps(result), flush=True)

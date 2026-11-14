@@ -1,5 +1,8 @@
 -- Metadata-only fixtures, with every change rolled back. No real photos/users.
 begin;
+insert into auth.users(id,email) values
+  ('11111111-1111-4111-8111-111111111111','avatar-a@example.invalid'),
+  ('22222222-2222-4222-8222-222222222222','avatar-b@example.invalid');
 -- Storage API uses this transaction flag for deletion. Only rolled-back
 -- synthetic metadata below is eligible; no real object is targeted.
 select set_config('storage.allow_delete_query', 'true', true);

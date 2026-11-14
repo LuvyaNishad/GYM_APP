@@ -31,6 +31,7 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+**/node_modules/
 
 # ── Secrets & Environment ─────────────────────────────────────────────────────
 .env
