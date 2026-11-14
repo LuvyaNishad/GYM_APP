@@ -6,7 +6,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../services/pedometer_service.dart';
 import '../../../shared/widgets/app_sheet.dart';
 import '../../../shared/widgets/daily_activity_chart.dart';
-import '../../../shared/widgets/glass_card.dart';
+import 'activity_detail_surface.dart';
 import '../models/daily_telemetry_model.dart';
 import '../../health_tracking/providers/health_tracking_provider.dart';
 import '../providers/habit_log_provider.dart';
@@ -95,85 +95,34 @@ class _StepsDetailSheetState extends ConsumerState<StepsDetailSheet> {
       title: 'Steps',
       busy: _saving,
       children: [
-        const SizedBox(height: 4),
-        Text(
-          today ? 'Today' : local.formatMediumDate(date),
-          style: AppTypography.bodyMedium,
-        ),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(
-              child: Text(
-                value?.toString() ?? '—',
-                key: const ValueKey('step-total'),
-                style: AppTypography.monoLarge.copyWith(fontSize: 48),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'steps',
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          value == null
+        ActivityDetailHero(
+          dateLabel: today ? 'Today' : local.formatMediumDate(date),
+          value: value?.toString() ?? '—',
+          valueKey: const ValueKey('step-total'),
+          unit: 'steps',
+          caption: value == null
               ? 'No step record for this day'
               : '${(value * .000708).toStringAsFixed(2)} km estimated · $goal daily goal',
-          style: AppTypography.bodySmall,
+          accent: AppColors.activitySteps,
+          icon: Icons.directions_walk_rounded,
         ),
-        const SizedBox(height: 24),
-        GlassCard(
-          blur: true,
+        const SizedBox(height: 16),
+        ActivityDetailSurface(
+          accent: AppColors.activitySteps,
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Daily steps',
-                      style: AppTypography.headlineSmall,
-                    ),
-                  ),
-                  for (final days in [7, 30, 0])
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          foregroundColor: _period == days
-                              ? AppColors.primary
-                              : AppColors.textMuted,
-                          backgroundColor: _period == days
-                              ? AppColors.primary.withValues(alpha: .08)
-                              : Colors.transparent,
-                        ),
-                        onPressed: () => setState(() {
-                          _period = days;
-                          _page = 0;
-                          _selection = null;
-                        }),
-                        child: Text(
-                          days == 0 ? 'All' : '${days}d',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: _period == days
-                                ? AppColors.primary
-                                : AppColors.textMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              ActivityHistoryHeader(
+                title: 'Daily steps',
+                periods: const [7, 30, 0],
+                selected: _period,
+                accent: AppColors.activitySteps,
+                onSelected: (days) => setState(() {
+                  _period = days;
+                  _page = 0;
+                  _selection = null;
+                }),
               ),
               const SizedBox(height: 16),
               Semantics(
@@ -193,6 +142,8 @@ class _StepsDetailSheetState extends ConsumerState<StepsDetailSheet> {
                         values: series.values,
                         selected: selected,
                         onSelected: select,
+                        accent: AppColors.activitySteps,
+                        tintedBars: true,
                       ),
                       if (!series.hasData)
                         IgnorePointer(
@@ -220,7 +171,7 @@ class _StepsDetailSheetState extends ConsumerState<StepsDetailSheet> {
                           local.narrowWeekdays[series.dateAt(i).weekday % 7],
                           style: AppTypography.labelSmall.copyWith(
                             color: i == selected
-                                ? AppColors.primary
+                                ? AppColors.activitySteps
                                 : AppColors.textMuted,
                           ),
                         ),

@@ -9,6 +9,7 @@ import 'package:leon/features/dashboard/providers/dashboard_provider.dart';
 import 'package:leon/features/dashboard/providers/home_workout_view_provider.dart';
 import 'package:leon/features/dashboard/providers/workout_rotation_provider.dart';
 import 'package:leon/features/dashboard/widgets/retractable_calendar_header.dart';
+import 'package:leon/features/dashboard/widgets/bento_edge_glow.dart';
 import 'package:leon/features/history/providers/history_provider.dart';
 import 'package:leon/features/workout_builder/models/split_model.dart';
 import 'package:leon/features/workout_builder/models/training_schedule.dart';
@@ -74,17 +75,25 @@ class _History extends HistoryWorkoutsNotifier {
   List<WorkoutModel> build() => workouts;
 }
 
-Color? dayColor(WidgetTester tester, DateTime date) =>
-    (tester
-                .widget<Container>(
-                  find.byKey(
-                    ValueKey(
-                      'activity-day-${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-                    ),
-                  ),
-                )
-                .decoration
-            as BoxDecoration)
+Finder dayTile(DateTime date) => find.byKey(
+  ValueKey(
+    'activity-day-${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+  ),
+);
+Color? dayColor(WidgetTester tester, DateTime date) => tester
+    .widgetList<CustomPaint>(
+      find.descendant(of: dayTile(date), matching: find.byType(CustomPaint)),
+    )
+    .map((w) => w.painter)
+    .whereType<BentoEdgeGlowPainter>()
+    .firstOrNull
+    ?.color;
+Color? dayBorder(WidgetTester tester, DateTime date) =>
+    ((tester.widget<AnimatedContainer>(dayTile(date)).foregroundDecoration
+                    as BoxDecoration)
+                .border
+            as Border)
+        .top
         .color;
 
 void main() {
@@ -301,38 +310,45 @@ void main() {
         previousMonday.day + day,
       );
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(
-            body: RetractableCalendarHeader(
-              userName: 'Leon',
-              selectedDate: previous(6),
-              loggedWorkoutDates: {previous(0)},
-              scheduledWorkoutDates: {previous(0), previous(2)},
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(
+              body: RetractableCalendarHeader(
+                userName: 'Leon',
+                selectedDate: previous(6),
+                loggedWorkoutDates: {previous(0)},
+                scheduledWorkoutDates: {previous(0), previous(2), previous(3)},
+                pausedWorkoutDates: {previous(3)},
+              ),
             ),
           ),
         ),
       );
-      expect(dayColor(tester, previous(0)), AppColors.gymGreen);
-      expect(dayColor(tester, previous(1)), AppColors.charcoal);
-      expect(dayColor(tester, previous(2)), AppColors.gymRed);
-      expect(dayColor(tester, previous(3)), AppColors.charcoal);
-      expect(dayColor(tester, previous(6)), AppColors.warning);
+      expect(dayColor(tester, previous(0)), AppColors.activitySteps);
+      expect(dayColor(tester, previous(1)), isNull);
+      expect(dayColor(tester, previous(2)), AppColors.activityMissed);
+      expect(dayColor(tester, previous(3)), isNull);
+      expect(dayColor(tester, previous(6)), isNull);
+      expect(dayBorder(tester, previous(6)), AppColors.warning);
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(
-            body: RetractableCalendarHeader(
-              userName: 'Leon',
-              selectedDate: today,
-              scheduledWorkoutDates: {today, at(6)},
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(
+              body: RetractableCalendarHeader(
+                userName: 'Leon',
+                selectedDate: today,
+                scheduledWorkoutDates: {today, at(6)},
+              ),
             ),
           ),
         ),
       );
-      expect(dayColor(tester, today), AppColors.warning);
+      expect(dayColor(tester, today), isNull);
+      expect(dayBorder(tester, today), AppColors.warning);
       if (at(6).isAfter(today)) {
-        expect(dayColor(tester, at(6)), AppColors.charcoal);
+        expect(dayColor(tester, at(6)), isNull);
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

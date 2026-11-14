@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_sheet.dart';
-import '../../../shared/widgets/glass_card.dart';
+import 'activity_detail_surface.dart';
 import '../providers/calorie_history_provider.dart';
 import '../models/daily_telemetry_model.dart';
 import '../providers/habit_log_provider.dart';
@@ -60,88 +60,33 @@ class _CaloriesDetailSheetState extends ConsumerState<CaloriesDetailSheet> {
       title: 'Calories',
       busy: _busy,
       children: [
-        const SizedBox(height: 4),
-        Text(
-          today ? 'Today' : local.formatMediumDate(date),
-          style: AppTypography.bodyMedium,
-        ),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(
-              child: Text(
-                value?.toString() ?? '—',
-                key: const ValueKey('calorie-total'),
-                style: AppTypography.monoLarge.copyWith(fontSize: 48),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'kcal',
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          value == null
+        ActivityDetailHero(
+          dateLabel: today ? 'Today' : local.formatMediumDate(date),
+          value: value?.toString() ?? '—',
+          valueKey: const ValueKey('calorie-total'),
+          unit: 'kcal',
+          caption: value == null
               ? 'No active calories logged'
               : 'Active calories · ${today ? ref.watch(dailyTelemetryProvider).caloriesSource ?? 'Manual log' : 'Manual log'}',
-          style: AppTypography.bodySmall,
+          accent: AppColors.activityCalories,
+          icon: Icons.local_fire_department_outlined,
         ),
-        Text(
-          'Today includes the selected health source when no manual entry exists. Earlier days show saved manual entries.',
-          style: AppTypography.bodySmall,
-        ),
-        const SizedBox(height: 24),
-        GlassCard(
-          blur: true,
+        const SizedBox(height: 16),
+        ActivityDetailSurface(
+          accent: AppColors.activityCalories,
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Daily burn',
-                      style: AppTypography.headlineSmall,
-                    ),
-                  ),
-                  for (final days in [7, 30])
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          foregroundColor: _period == days
-                              ? AppColors.primary
-                              : AppColors.textMuted,
-                          backgroundColor: _period == days
-                              ? AppColors.primary.withValues(alpha: .08)
-                              : Colors.transparent,
-                        ),
-                        onPressed: () => setState(() {
-                          _period = days;
-                          _selection = null;
-                        }),
-                        child: Text(
-                          '${days}d',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: _period == days
-                                ? AppColors.primary
-                                : AppColors.textMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              ActivityHistoryHeader(
+                title: 'Daily burn',
+                periods: const [7, 30],
+                selected: _period,
+                accent: AppColors.activityCalories,
+                onSelected: (days) => setState(() {
+                  _period = days;
+                  _selection = null;
+                }),
               ),
               const SizedBox(height: 16),
               Semantics(
@@ -160,6 +105,8 @@ class _CaloriesDetailSheetState extends ConsumerState<CaloriesDetailSheet> {
                         values: series.values,
                         selected: selected,
                         onSelected: select,
+                        accent: AppColors.activityCalories,
+                        asLine: true,
                       ),
                       if (!series.hasData)
                         IgnorePointer(
@@ -187,7 +134,7 @@ class _CaloriesDetailSheetState extends ConsumerState<CaloriesDetailSheet> {
                           local.narrowWeekdays[series.dateAt(i).weekday % 7],
                           style: AppTypography.labelSmall.copyWith(
                             color: i == selected
-                                ? AppColors.primary
+                                ? AppColors.activityCalories
                                 : AppColors.textMuted,
                           ),
                         ),
@@ -199,17 +146,25 @@ class _CaloriesDetailSheetState extends ConsumerState<CaloriesDetailSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      local.formatShortMonthDay(first),
-                      style: AppTypography.labelSmall,
+                    Expanded(
+                      child: Text(
+                        local.formatShortMonthDay(first),
+                        style: AppTypography.labelSmall,
+                      ),
                     ),
-                    Text(
-                      local.formatShortMonthDay(series.dateAt(14)),
-                      style: AppTypography.labelSmall,
+                    Expanded(
+                      child: Text(
+                        local.formatShortMonthDay(series.dateAt(14)),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.labelSmall,
+                      ),
                     ),
-                    Text(
-                      local.formatShortMonthDay(last),
-                      style: AppTypography.labelSmall,
+                    Expanded(
+                      child: Text(
+                        local.formatShortMonthDay(last),
+                        textAlign: TextAlign.right,
+                        style: AppTypography.labelSmall,
+                      ),
                     ),
                   ],
                 ),
@@ -259,6 +214,11 @@ class _CaloriesDetailSheetState extends ConsumerState<CaloriesDetailSheet> {
               style: AppTypography.bodySmall.copyWith(color: AppColors.warning),
             ),
           ),
+        const SizedBox(height: 16),
+        Text(
+          'Today includes the selected health source when no manual entry exists. Earlier days show saved manual entries.',
+          style: AppTypography.bodySmall.copyWith(height: 1.5),
+        ),
         const SizedBox(height: 12),
         Text(
           'Use the active burn from your watch or activity tracker.',

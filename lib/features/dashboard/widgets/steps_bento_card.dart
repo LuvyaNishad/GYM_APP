@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/daily_telemetry_model.dart';
 import 'activity_metric_card.dart';
 import 'bento_edge_glow.dart';
+import 'bento_metric_chart.dart';
+import '../../../core/theme/app_colors.dart';
 import 'telemetry_detail_sheets.dart';
 import '../../../services/pedometer_service.dart';
+import '../../../core/providers/local_date_provider.dart';
+import '../providers/habit_log_provider.dart';
 
 class StepsBentoCard extends ConsumerWidget {
   const StepsBentoCard({super.key, this.telemetry, this.onTap});
@@ -30,7 +34,22 @@ class StepsBentoCard extends ConsumerWidget {
             (status == StepTrackingStatus.syncFailed &&
                 !DateUtils.isSameDay(updatedAt?.toLocal(), DateTime.now())));
     final steps = metrics.$1;
+    final now = ref.watch(localDateProvider);
+    final Map<String, int> history = telemetry != null
+        ? telemetry!.historicalDays
+        : ref.watch(dailyTelemetryProvider.select((t) => t.historicalDays));
+    final values = List<double?>.generate(7, (i) {
+      if (i == 6) return unavailable ? null : steps.toDouble();
+      return history[habitDateKey(
+            DateTime(now.year, now.month, now.day - 6 + i),
+          )]
+          ?.toDouble();
+    });
     return ActivityMetricCard(
+      accent: AppColors.activitySteps,
+      chart: BentoChartData(BentoChartKind.steps, values),
+      chartDescription:
+          'Steps over the last seven days. Missing days are gaps.',
       title: 'Steps',
       glowPlacement: BentoGlowPlacement.nearLeft,
       icon: Icons.directions_walk_rounded,

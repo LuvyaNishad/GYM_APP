@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/liquid_glass_date_picker.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
+import 'bento_edge_glow.dart';
 
 enum DayStatus { workedOut, missed, rest, future }
 
@@ -52,6 +53,9 @@ class _RetractableCalendarHeaderState extends State<RetractableCalendarHeader> {
       selected,
     ).subtract(Duration(days: selected.weekday - 1));
     final local = MaterialLocalizations.of(context);
+    final reduceMotion =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final greeting = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,49 +182,25 @@ class _RetractableCalendarHeaderState extends State<RetractableCalendarHeader> {
                   );
                   final isMissed = isPast && scheduled && !done && !paused;
 
-                  // Color discipline:
-                  // - Green: Day workout was completed (gym hit)
-                  // - Red: A scheduled workout was missed on a past day
-                  // - Yellow (Amber): Selected day if not already green/red
-                  // - Charcoal: Unselected future or uncompleted today
-                  final Color capsuleColor = done
-                      ? AppColors.gymGreen
+                  // Attendance lights the lower edge; selection owns the border.
+                  // Keeping them independent preserves completed/missed status
+                  // while browsing dates, without a second animated glow.
+                  final statusColor = done
+                      ? AppColors.activitySteps
                       : isMissed
-                      ? AppColors.gymRed
-                      : active
-                      ? AppColors.warning
-                      : AppColors.charcoal;
-
-                  final Color headerTextColor = (done || (active && !isMissed))
-                      ? AppColors.onyx.withValues(alpha: 0.85)
-                      : isMissed
-                      ? AppColors.pureWhite.withValues(alpha: 0.90)
-                      : AppColors.platinum;
-
-                  final Color numberTextColor = (done || (active && !isMissed))
-                      ? AppColors.onyx
-                      : isMissed
-                      ? AppColors.pureWhite
-                      : AppColors.pureWhite;
-
-                  final Border border = active
-                      ? Border.all(color: AppColors.warning, width: 2.0)
-                      : Border.all(
-                          color: isDayToday
-                              ? AppColors.primary.withValues(alpha: 0.6)
-                              : const Color(0x1AFFFFFF),
-                          width: isDayToday ? 1.0 : 0.8,
-                        );
-
-                  final List<BoxShadow>? shadows = active
-                      ? [
-                          BoxShadow(
-                            color: AppColors.warning.withValues(alpha: 0.45),
-                            blurRadius: 6,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
+                      ? AppColors.activityMissed
                       : null;
+                  final border = Border.all(
+                    color: active
+                        ? AppColors.warning
+                        : isDayToday
+                        ? AppColors.primary.withValues(alpha: .6)
+                        : AppColors.steel,
+                    width: active ? 1.3 : .8,
+                  );
+                  final numberTextColor = active
+                      ? AppColors.pureWhite
+                      : AppColors.textSecondary;
 
                   return Expanded(
                     child: Semantics(
@@ -239,52 +219,81 @@ class _RetractableCalendarHeaderState extends State<RetractableCalendarHeader> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(10),
                         onTap: () => widget.onDateSelected?.call(day),
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
                           key: ValueKey(
                             'activity-day-${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}',
                           ),
                           margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                          padding: const EdgeInsets.symmetric(vertical: 9),
                           decoration: BoxDecoration(
-                            color: capsuleColor,
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          foregroundDecoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(10),
                             border: border,
-                            boxShadow: shadows,
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i],
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: headerTextColor,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                          clipBehavior: Clip.antiAlias,
+                          child: CustomPaint(
+                            painter: statusColor == null
+                                ? null
+                                : BentoEdgeGlowPainter(
+                                    placement: BentoGlowPlacement.bottomCenter,
+                                    color: statusColor,
+                                    radius: 10,
+                                    intensity: .58,
+                                    heightFraction: .5,
+                                    drawRim: false,
+                                  ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    const [
+                                      'M',
+                                      'T',
+                                      'W',
+                                      'T',
+                                      'F',
+                                      'S',
+                                      'S',
+                                    ][i],
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: AppColors.platinum,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    '${day.day}',
+                                    style: AppTypography.monoSmall.copyWith(
+                                      color: numberTextColor,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (widget.pausedWorkoutDates.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    SizedBox(
+                                      height: 11,
+                                      child: paused && !done
+                                          ? Icon(
+                                              Icons.pause_rounded,
+                                              size: 11,
+                                              color: numberTextColor,
+                                            )
+                                          : null,
+                                    ),
+                                  ],
+                                ],
                               ),
-                              const SizedBox(height: 5),
-                              Text(
-                                '${day.day}',
-                                style: AppTypography.monoSmall.copyWith(
-                                  color: numberTextColor,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              if (widget.pausedWorkoutDates.isNotEmpty) ...[
-                                const SizedBox(height: 3),
-                                SizedBox(
-                                  height: 11,
-                                  child: paused && !done
-                                      ? Icon(
-                                          Icons.pause_rounded,
-                                          size: 11,
-                                          color: numberTextColor,
-                                        )
-                                      : null,
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         ),
                       ),

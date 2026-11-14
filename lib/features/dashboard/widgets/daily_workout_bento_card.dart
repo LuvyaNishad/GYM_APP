@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/raised_button_surface.dart';
 import '../../../models/split_model.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/immediate_press_feedback.dart';
 import '../../workout_session/providers/active_session_provider.dart';
 import '../providers/home_workout_view_provider.dart';
 import '../providers/workout_rotation_provider.dart';
+import 'bento_edge_glow.dart';
 import 'workout_detail_sheet.dart';
 import 'training_pause_sheet.dart';
 import '../../history/providers/history_provider.dart';
@@ -51,11 +53,54 @@ class DailyWorkoutBentoCard extends ConsumerWidget {
     final showActive = active.$1 && (!useCalendarDate || view.isToday);
     final past = useCalendarDate && view.isPast;
     final paused = useCalendarDate ? view.isPaused : rotation.isTrainingPaused;
+    // Keep Workouts' Active Plan as its single lit focal point. Historical,
+    // recovery and paused Home cards retain the same surface with a neutral rim.
+    final lightWorkout =
+        useCalendarDate &&
+        !MediaQuery.highContrastOf(context) &&
+        (showActive || (!past && !paused && day != null && !day.isRestDay));
+    final surface = BentoEdgeGlowPainter(
+      placement: BentoGlowPlacement.bottomCenter,
+      color: colors.primary,
+      intensity: lightWorkout ? .28 : 0,
+      heightFraction: .5,
+      maxGlowHeight: 80,
+      preserveColor: true,
+    );
+    final buttonStyle =
+        FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          foregroundColor: colors.onPrimary,
+        ).copyWith(
+          backgroundBuilder: plainButtonBackground,
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return colors.onSurface.withValues(alpha: .12);
+            }
+            return states.contains(WidgetState.pressed)
+                ? Color.alphaBlend(
+                    Colors.black.withValues(alpha: .12),
+                    colors.primary,
+                  )
+                : colors.primary;
+          }),
+          // Match ImmediatePressFeedback on the first pointer frame.
+          animationDuration: Duration.zero,
+          elevation: const WidgetStatePropertyAll(0),
+          shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        );
     if (paused && !showActive && view.logged.isEmpty) {
       return GlassCard(
         sharedBackdrop: true,
         repaintBoundary: true,
         blur: true,
+        border: false,
+        gradient: const LinearGradient(
+          colors: [AppColors.background, AppColors.background],
+        ),
+        surfacePainter: surface,
+        boxShadow: const [],
         padding: EdgeInsets.all(compact ? 12 : 16),
         onTap: () => showTrainingPauseSheet(context),
         child: Column(
@@ -121,11 +166,7 @@ class DailyWorkoutBentoCard extends ConsumerWidget {
                   past ? Icons.today_rounded : Icons.play_arrow_rounded,
                 ),
                 label: Text(past ? 'BACK TO TODAY' : 'RESUME TRAINING'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                ),
+                style: buttonStyle,
               ),
             ),
           ],
@@ -195,9 +236,13 @@ class DailyWorkoutBentoCard extends ConsumerWidget {
       sharedBackdrop: true,
       repaintBoundary: true,
       padding: EdgeInsets.all(compact ? 12 : 16),
-      border: true,
+      border: false,
       blur: true,
-      glowColor: showActive ? colors.primary.withValues(alpha: 0.15) : null,
+      gradient: const LinearGradient(
+        colors: [AppColors.background, AppColors.background],
+      ),
+      surfacePainter: surface,
+      boxShadow: const [],
       onTap: details,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,11 +353,7 @@ class DailyWorkoutBentoCard extends ConsumerWidget {
                       ? 'VIEW PLAN'
                       : 'START WORKOUT',
                 ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                ),
+                style: buttonStyle,
               ),
             )
           else if (view.logged.isNotEmpty)

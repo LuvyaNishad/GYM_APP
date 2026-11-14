@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leon/core/theme/app_theme.dart';
+import 'package:leon/core/providers/local_date_provider.dart';
 import 'package:leon/features/dashboard/models/daily_telemetry_model.dart';
 import 'package:leon/features/dashboard/widgets/calories_bento_card.dart';
 import 'package:leon/features/dashboard/widgets/sleep_bento_card.dart';
@@ -40,7 +41,10 @@ void main() {
 
         final notifier = _TestTelemetryNotifier(initialTelemetry);
         final container = ProviderContainer(
-          overrides: [dailyTelemetryProvider.overrideWith(() => notifier)],
+          overrides: [
+            dailyTelemetryProvider.overrideWith(() => notifier),
+            localDateProvider.overrideWithValue(DateTime(2026, 11, 11)),
+          ],
         );
         addTearDown(container.dispose);
 

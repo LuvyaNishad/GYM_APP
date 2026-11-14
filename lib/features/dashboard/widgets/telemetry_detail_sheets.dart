@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_sheet.dart';
-import '../../../shared/widgets/glass_card.dart';
+import 'activity_detail_surface.dart';
+import 'bento_metric_chart.dart';
 import '../../../shared/widgets/liquid_glass_date_picker.dart';
 import '../models/daily_telemetry_model.dart';
 import '../providers/habit_log_provider.dart';
@@ -116,10 +117,6 @@ Widget _description(String text) => Text(
     height: 1.5,
   ),
 );
-Widget _value(String text) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 12),
-  child: Text(text, style: AppTypography.monoLarge.copyWith(fontSize: 32)),
-);
 Widget _error(String? error) => error == null
     ? const SizedBox.shrink()
     : Padding(
@@ -168,6 +165,41 @@ class _WaterSheetState extends ConsumerState<_WaterSheet> {
       title: 'Hydration',
       busy: _busy,
       children: [
+        ActivityDetailHero(
+          dateLabel: DateUtils.isSameDay(_date, DateTime.now())
+              ? 'Today'
+              : local.formatMediumDate(_date),
+          value: day.waterMl.toString(),
+          unit: 'ml',
+          caption: 'Daily goal: ${log.waterGoalMl} ml',
+          accent: AppColors.activityWater,
+          icon: Icons.water_drop_outlined,
+          graphic: SizedBox(
+            width: 80,
+            height: 80,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: BentoMetricChart(
+                    data: BentoChartData(BentoChartKind.water, [
+                      day.waterMl / log.waterGoalMl,
+                    ]),
+                    color: AppColors.activityWater,
+                    description:
+                        '${(day.waterMl / log.waterGoalMl * 100).round()} percent of daily water goal',
+                  ),
+                ),
+                const Icon(
+                  Icons.water_drop_rounded,
+                  color: AppColors.activityWater,
+                  size: 26,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: _busy
               ? null
@@ -181,19 +213,9 @@ class _WaterSheetState extends ConsumerState<_WaterSheet> {
                   if (date != null && mounted) setState(() => _date = date);
                 },
           icon: const Icon(Icons.calendar_today_outlined, size: 18),
-          label: Text(local.formatFullDate(_date)),
+          label: Text(local.formatMediumDate(_date)),
         ),
-        _value('${day.waterMl} ml'),
-        _description('Daily goal: ${log.waterGoalMl} ml'),
         const SizedBox(height: 16),
-        LinearProgressIndicator(
-          value: (day.waterMl / log.waterGoalMl).clamp(0, 1),
-          minHeight: 5,
-          borderRadius: BorderRadius.circular(3),
-          color: AppColors.platinum,
-          backgroundColor: AppColors.steel,
-        ),
-        const SizedBox(height: 20),
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -240,34 +262,18 @@ class _WaterSheetState extends ConsumerState<_WaterSheet> {
         ),
         _error(_errorText),
         const SizedBox(height: 8),
-        Text(
-          'ENTRIES',
-          style: AppTypography.monoSmall.copyWith(letterSpacing: 1.5),
-        ),
+        Text('Entries', style: AppTypography.headlineSmall),
         const SizedBox(height: 10),
         if (day.water.isEmpty)
           _description('No water logged for this date.')
         else
-          GlassCard(
+          ActivityDetailSurface(
+            accent: AppColors.activityWater,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Column(
               children: [
                 for (final entry in day.water.reversed)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
-                      Icons.water_drop_outlined,
-                      color: AppColors.platinum,
-                    ),
-                    title: Text(
-                      '${entry.ml} ml',
-                      style: AppTypography.monoMedium,
-                    ),
-                    trailing: Text(
-                      local.formatTimeOfDay(TimeOfDay.fromDateTime(entry.time)),
-                      style: AppTypography.bodySmall,
-                    ),
-                  ),
+                  _WaterEntryRow(entry: entry),
               ],
             ),
           ),
@@ -291,6 +297,62 @@ class _WaterSheetState extends ConsumerState<_WaterSheet> {
           child: const Text('Edit water goal'),
         ),
       ],
+    );
+  }
+}
+
+class _WaterEntryRow extends StatelessWidget {
+  const _WaterEntryRow({required this.entry});
+  final WaterEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(TimeOfDay.fromDateTime(entry.time));
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
+    final timestamp = Text(time, style: AppTypography.bodySmall);
+    return Semantics(
+      label: '${entry.ml} milliliters, $time',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.water_drop_outlined,
+                color: AppColors.activityWater,
+                size: 20,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      children: [
+                        Text(
+                          entry.ml.toString(),
+                          style: AppTypography.monoMedium,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text('ml', style: AppTypography.bodyMedium),
+                        ),
+                      ],
+                    ),
+                    if (largeText) ...[const SizedBox(height: 4), timestamp],
+                  ],
+                ),
+              ),
+              if (!largeText) ...[const SizedBox(width: 12), timestamp],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -409,6 +471,8 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
     final hours = _times
         ? _hoursFromTimes
         : double.tryParse(_duration.text) ?? 0;
+    final validDuration = hours.isFinite && hours >= 0;
+    final progress = validDuration ? (hours / goal).clamp(0.0, 1.0) : 0.0;
     return AppSheet(
       title: 'Log sleep',
       busy: _busy,
@@ -432,12 +496,31 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                   }
                 },
           icon: const Icon(Icons.calendar_today_outlined, size: 18),
-          label: Text(local.formatFullDate(_date)),
+          label: Text(local.formatMediumDate(_date)),
+        ),
+        const SizedBox(height: 16),
+        ActivityDetailHero(
+          dateLabel: 'Sleep duration',
+          value: validDuration ? hours.toStringAsFixed(1) : '—',
+          unit: 'hours',
+          caption: 'Goal: ${goal.toStringAsFixed(1)} hours',
+          accent: AppColors.activitySleep,
+          icon: Icons.bedtime_outlined,
+          graphic: SizedBox(
+            width: 96,
+            height: 48,
+            child: BentoMetricChart(
+              data: BentoChartData(BentoChartKind.sleep, [progress]),
+              color: AppColors.activitySleep,
+              description:
+                  '${(progress * 100).round()} percent of sleep duration goal. Not sleep stages.',
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         SegmentedButton<bool>(
           segments: const [
-            ButtonSegment(value: true, label: Text('Bed & wake times')),
+            ButtonSegment(value: true, label: Text('Bed & wake')),
             ButtonSegment(value: false, label: Text('Duration')),
           ],
           selected: {_times},
@@ -489,15 +572,14 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
               helperText: 'For example, 7.5 means 7 hours 30 minutes',
             ),
           ),
-        _value('${hours.toStringAsFixed(1)} hours'),
-        _description(
-          'Goal: ${goal.toStringAsFixed(1)} hours. Manual sleep logs do not measure sleep stages or sleep quality.',
-        ),
         const SizedBox(height: 20),
-        Text('HOW DID YOU FEEL? (OPTIONAL)', style: AppTypography.monoSmall),
+        Text('How did you feel?', style: AppTypography.headlineSmall),
+        const SizedBox(height: 4),
+        Text('Optional', style: AppTypography.bodySmall),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
+          runSpacing: 6,
           children: [
             for (final feeling in ['Rested', 'Okay', 'Tired'])
               ChoiceChip(
@@ -509,6 +591,11 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                           setState(() => _feeling = selected ? feeling : null),
               ),
           ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Manual sleep logs do not measure sleep stages or sleep quality.',
+          style: AppTypography.bodySmall.copyWith(height: 1.5),
         ),
         _error(_errorText),
         const SizedBox(height: 20),

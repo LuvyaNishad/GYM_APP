@@ -14,11 +14,16 @@ class DailyActivityChart extends StatefulWidget {
     required this.selected,
     required this.onSelected,
     required this.paintKey,
+    this.accent,
+    this.asLine = false,
+    this.tintedBars = false,
   });
   final List<int?> values;
   final int selected;
   final ValueChanged<int> onSelected;
   final Key paintKey;
+  final Color? accent;
+  final bool asLine, tintedBars;
 
   @override
   State<DailyActivityChart> createState() => _DailyActivityChartState();
@@ -105,7 +110,9 @@ class _DailyActivityChartState extends State<DailyActivityChart>
             values: widget.values,
             selected: widget.selected,
             reveal: _reveal,
-            accent: Theme.of(context).colorScheme.primary,
+            accent: widget.accent ?? Theme.of(context).colorScheme.primary,
+            asLine: widget.asLine,
+            tintedBars: widget.tintedBars,
           ),
         ),
       ),
@@ -126,11 +133,14 @@ class ActivityBarPainter extends CustomPainter {
     required this.selected,
     required this.reveal,
     this.accent = AppColors.primary,
+    this.asLine = false,
+    this.tintedBars = false,
   }) : super(repaint: reveal);
   final List<int?> values;
   final int selected;
   final Animation<double> reveal;
   final Color accent;
+  final bool asLine, tintedBars;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -143,14 +153,20 @@ class ActivityBarPainter extends CustomPainter {
       final y = bottom - fraction * (size.height - 8);
       canvas.drawLine(Offset(0, y), Offset(size.width, y), guide);
     }
+    if (asLine) {
+      _paintLine(canvas, size);
+      return;
+    }
     final peak = values.fold<int>(0, (max, value) => math.max(max, value ?? 0));
     final rect = Offset.zero & size;
     // Two shared shaders, no per-bar blur, shadow layers or widget layout.
     final silver = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFFF1F5F9), Color(0xFF94A3B8)],
+        colors: tintedBars
+            ? [accent.withValues(alpha: .75), accent.withValues(alpha: .35)]
+            : const [Color(0xFFF1F5F9), Color(0xFF94A3B8)],
       ).createShader(rect);
     final selectedBar = Paint()
       ..shader = LinearGradient(
@@ -203,10 +219,106 @@ class ActivityBarPainter extends CustomPainter {
     }
   }
 
+  void _paintLine(Canvas canvas, Size size) {
+    final bottom = size.height - 1;
+    final peak = math.max(
+      1,
+      values.fold<int>(0, (max, value) => math.max(max, value ?? 0)),
+    );
+    final slot = size.width / values.length;
+    final points = <({Offset point, int index})>[];
+    final runs = <List<Offset>>[];
+    var current = <Offset>[];
+    for (var i = 0; i < values.length; i++) {
+      final value = values[i];
+      if (value == null || value < 0) {
+        if (current.isNotEmpty) runs.add(current);
+        current = [];
+        continue;
+      }
+      final point = Offset(
+        (i + .5) * slot,
+        bottom - value / peak * (size.height - 8) * .86,
+      );
+      current.add(point);
+      points.add((point: point, index: i));
+    }
+    if (current.isNotEmpty) runs.add(current);
+    final light = Paint()
+      ..color = accent.withValues(alpha: .13)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 9;
+    final line = Paint()
+      ..color = accent
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 2.5;
+    final fill = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [accent.withValues(alpha: .14), accent.withValues(alpha: 0)],
+      ).createShader(Offset.zero & size);
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTRB(
+        0,
+        0,
+        size.width * Curves.easeOutCubic.transform(reveal.value),
+        size.height,
+      ),
+    );
+    for (final run in runs) {
+      final path = Path()..moveTo(run.first.dx, run.first.dy);
+      for (var i = 1; i < run.length; i++) {
+        final previous = run[i - 1], point = run[i];
+        final middle = (previous.dx + point.dx) / 2;
+        path.cubicTo(middle, previous.dy, middle, point.dy, point.dx, point.dy);
+      }
+      if (run.length > 1) {
+        final area = Path.from(path)
+          ..lineTo(run.last.dx, bottom)
+          ..lineTo(run.first.dx, bottom)
+          ..close();
+        canvas.drawPath(area, fill);
+        canvas.drawPath(path, light);
+        canvas.drawPath(path, line);
+      }
+    }
+    for (final sample in points) {
+      final point = sample.point;
+      final isSelected = sample.index == selected;
+      if (isSelected) {
+        canvas.drawLine(
+          point,
+          Offset(point.dx, bottom),
+          Paint()
+            ..color = accent.withValues(alpha: .3)
+            ..strokeWidth = 1,
+        );
+        canvas.drawCircle(
+          point,
+          8,
+          Paint()..color = accent.withValues(alpha: .18),
+        );
+        canvas.drawCircle(point, 4.5, Paint()..color = accent);
+        canvas.drawCircle(point, 2, Paint()..color = AppColors.pureWhite);
+      } else {
+        canvas.drawCircle(point, 2.5, Paint()..color = accent);
+      }
+    }
+    canvas.restore();
+  }
+
   @override
   bool shouldRepaint(covariant ActivityBarPainter old) =>
       selected != old.selected ||
       accent != old.accent ||
+      asLine != old.asLine ||
+      tintedBars != old.tintedBars ||
       !listEquals(values, old.values) ||
       reveal != old.reveal;
 }

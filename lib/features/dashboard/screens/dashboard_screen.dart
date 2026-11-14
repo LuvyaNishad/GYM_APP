@@ -84,7 +84,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const DailyWorkoutBentoCard(compact: true),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 24),
                         Text(
                           "TODAY'S ACTIVITY",
                           style: AppTypography.monoSmall.copyWith(
@@ -93,29 +93,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             fontSize: 11,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 14),
                         IntrinsicHeight(
                           child: const Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(child: StepsBentoCard()),
-                              SizedBox(width: 10),
+                              SizedBox(width: 12),
                               Expanded(child: CaloriesBentoCard()),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         IntrinsicHeight(
                           child: const Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(child: WaterBentoCard()),
-                              SizedBox(width: 10),
+                              SizedBox(width: 12),
                               Expanded(child: SleepBentoCard()),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
                         const _DailyGuidance(),
                       ],
                     ),

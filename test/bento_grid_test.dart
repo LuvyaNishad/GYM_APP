@@ -5,6 +5,7 @@ import 'package:leon/core/theme/app_colors.dart';
 import 'package:leon/core/theme/app_theme.dart';
 import 'package:leon/features/dashboard/models/daily_telemetry_model.dart';
 import 'package:leon/features/dashboard/widgets/calories_bento_card.dart';
+import 'package:leon/features/dashboard/widgets/bento_edge_glow.dart';
 import 'package:leon/features/dashboard/widgets/daily_workout_bento_card.dart';
 import 'package:leon/features/dashboard/widgets/gym_contribution_chart.dart';
 import 'package:leon/features/dashboard/widgets/retractable_calendar_header.dart';
@@ -80,40 +81,33 @@ void main() {
         expect(find.text('${today.day}'), findsOneWidget);
 
         final selectedBadges = tester
-            .widgetList<Container>(find.byType(Container))
+            .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
             .where(
               (c) =>
-                  c.decoration is BoxDecoration &&
-                  (c.decoration as BoxDecoration).color == AppColors.warning,
+                  c.foregroundDecoration is BoxDecoration &&
+                  ((c.foregroundDecoration as BoxDecoration).border as Border?)
+                          ?.top
+                          .color ==
+                      AppColors.warning,
             );
         expect(selectedBadges, hasLength(1));
-        // Verify tick icon is removed per user specification
         expect(find.byIcon(Icons.check_rounded), findsNothing);
-
-        // Verify gym day indicator uses green fill for logged session
         if (today.weekday > 1) {
-          final greenBadges = tester
-              .widgetList<Container>(find.byType(Container))
-              .where(
-                (c) =>
-                    c.decoration is BoxDecoration &&
-                    (c.decoration as BoxDecoration).color == AppColors.gymGreen,
-              );
-          expect(greenBadges, isNotEmpty);
+          final glows = tester
+              .widgetList<CustomPaint>(find.byType(CustomPaint))
+              .map((c) => c.painter)
+              .whereType<BentoEdgeGlowPainter>();
+          expect(glows.single.color, AppColors.activitySteps);
         }
       },
     );
 
     testWidgets(
-      'RetractableCalendarHeader marks completed days green, missed days red, and omits ticks',
+      'RetractableCalendarHeader keeps attendance glow when selecting a completed day',
       (WidgetTester tester) async {
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final mondayThisWeek = today.subtract(
-          Duration(days: today.weekday - 1),
-        );
-        final loggedDates = {mondayThisWeek};
-
+        final today = DateUtils.dateOnly(DateTime.now());
+        final monday = today.subtract(Duration(days: today.weekday + 6));
+        final missed = monday.add(const Duration(days: 1));
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
@@ -121,30 +115,49 @@ void main() {
               home: Scaffold(
                 body: RetractableCalendarHeader(
                   userName: 'Leon',
-                  initialExpanded: true,
-                  selectedDate: today,
-                  loggedWorkoutDates: loggedDates,
+                  selectedDate: monday,
+                  loggedWorkoutDates: {monday},
+                  scheduledWorkoutDates: {monday, missed},
                 ),
               ),
             ),
           ),
         );
-
-        // Verify tick checkmarks are completely removed
         expect(find.byIcon(Icons.check_rounded), findsNothing);
-
-        // Find day capsules
-        final decorations = tester
-            .widgetList<Container>(find.byType(Container))
-            .where((c) => c.decoration is BoxDecoration)
-            .map((c) => c.decoration as BoxDecoration)
-            .toList();
-
-        // Expect green capsule for hit gym day
-        expect(decorations.any((d) => d.color == AppColors.gymGreen), isTrue);
-
-        // Expect amber / warning for selected day
-        expect(decorations.any((d) => d.color == AppColors.warning), isTrue);
+        final glows = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((c) => c.painter)
+            .whereType<BentoEdgeGlowPainter>();
+        expect(
+          glows.map((p) => p.color),
+          containsAll([AppColors.activitySteps, AppColors.activityMissed]),
+        );
+        final selected = tester
+            .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+            .singleWhere(
+              (c) =>
+                  c.foregroundDecoration is BoxDecoration &&
+                  ((c.foregroundDecoration as BoxDecoration).border as Border?)
+                          ?.top
+                          .color ==
+                      AppColors.warning,
+            );
+        expect(
+          (selected.decoration as BoxDecoration).color,
+          AppColors.background,
+        );
+        final selectedGlow = tester
+            .widgetList<CustomPaint>(
+              find.descendant(
+                of: find.byWidget(selected),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .map((c) => c.painter)
+            .whereType<BentoEdgeGlowPainter>()
+            .single;
+        expect(selectedGlow.color, AppColors.activitySteps);
+        expect(selectedGlow.intensity, lessThan(1));
       },
     );
 
@@ -351,7 +364,7 @@ void main() {
     );
 
     testWidgets(
-      'DailyWorkoutBentoCard renders with specular acrylic streak glint',
+      'DailyWorkoutBentoCard uses a static thin rim and shared glass blur',
       (WidgetTester tester) async {
         final container = ProviderContainer();
         await tester.pumpWidget(
@@ -367,7 +380,12 @@ void main() {
         final glassCard = tester.widget<GlassCard>(
           find.byType(GlassCard).first,
         );
-        expect(glassCard.border, isTrue);
+        expect(glassCard.border, isFalse);
+        expect(glassCard.blur, isTrue);
+        expect(glassCard.sharedBackdrop, isTrue);
+        expect(glassCard.repaintBoundary, isTrue);
+        expect(glassCard.glowColor, isNull);
+        expect(glassCard.surfacePainter, isA<BentoEdgeGlowPainter>());
 
         final customPaints = tester.widgetList<CustomPaint>(
           find.byType(CustomPaint),
@@ -376,9 +394,10 @@ void main() {
           customPaints.any(
             (cp) => cp.foregroundPainter is AcrylicStreakPainter,
           ),
-          isTrue,
+          isFalse,
         );
 
+        await tester.pumpWidget(const SizedBox.shrink());
         container.dispose();
       },
     );
