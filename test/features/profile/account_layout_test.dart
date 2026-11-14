@@ -7,6 +7,10 @@ import 'package:leon/core/providers/local_date_provider.dart';
 import 'package:leon/features/profile/providers/profile_provider.dart';
 import 'package:leon/features/profile/screens/profile_screen.dart';
 import 'package:leon/services/hive_service.dart';
+import 'package:leon/services/workout_service.dart';
+import 'package:leon/models/workout_model.dart';
+import 'package:leon/features/history/providers/history_provider.dart';
+import 'package:leon/features/workout_completion/screens/workout_achievements_page.dart';
 
 import '../../helpers/memory_hive_service.dart';
 
@@ -84,6 +88,46 @@ Future<void> openSection(WidgetTester tester, String title) async {
 }
 
 void main() {
+  testWidgets('Account opens live achievements that refresh after deletion', (
+    tester,
+  ) async {
+    final storage = MemoryHiveService();
+    await WorkoutService(storage).saveWorkout(
+      WorkoutModel(
+        id: 'first_saved_workout',
+        userId: 'guest_user',
+        name: 'Bench day',
+        date: DateTime(2026, 11, 2),
+        exercises: const [
+          WorkoutExercise(
+            exerciseId: 'barbell-bench-press',
+            exerciseName: 'Barbell Bench Press',
+            muscleGroup: 'Chest',
+            sets: [WorkoutSet(weightKg: 40, reps: 10)],
+          ),
+        ],
+      ),
+    );
+    final container = await mountAccount(tester, storage: storage);
+    await reveal(tester, 'Achievements');
+    expect(find.text('1 of 6 milestones earned'), findsOneWidget);
+    await tester.tap(find.text('Achievements'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutAchievementsPage), findsOneWidget);
+    expect(find.text('1 / 6'), findsOneWidget);
+    await container
+        .read(historyWorkoutsProvider.notifier)
+        .deleteWorkout('first_saved_workout');
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 6'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.text('0 of 6 milestones earned'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final layout in [(320.0, 2.0), (390.0, 1.0), (800.0, 1.3)]) {
     testWidgets(
       'Account remains usable at ${layout.$1}px and ${layout.$2}x text',

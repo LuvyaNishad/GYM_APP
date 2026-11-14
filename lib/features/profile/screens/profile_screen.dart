@@ -13,6 +13,8 @@ import '../../dashboard/providers/workout_rotation_provider.dart';
 import '../../dashboard/widgets/gym_contribution_chart.dart';
 import '../../dashboard/widgets/training_pause_sheet.dart';
 import '../../onboarding/providers/onboarding_provider.dart';
+import '../../app_tour/providers/app_tour_provider.dart';
+import '../../workout_session/providers/active_session_provider.dart';
 import '../../onboarding/widgets/goal_selector_sheet.dart';
 import '../../workout_builder/providers/splits_provider.dart';
 import '../../workout_session/services/native_rest_service.dart';
@@ -34,6 +36,8 @@ import '../../../services/sync_service.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../../authentication/screens/sync_conflicts_screen.dart';
 import '../../history/providers/history_provider.dart';
+import '../../workout_completion/providers/workout_achievement_provider.dart';
+import '../../workout_completion/screens/workout_achievements_page.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -80,6 +84,8 @@ class ProfileScreen extends ConsumerWidget {
                         _IdentityCard(profile: profile),
                         const SizedBox(height: 12),
                         const _GymAttendanceCard(),
+                        const SizedBox(height: 12),
+                        const _AchievementsCard(),
                         const SizedBox(height: 24),
                         _BiometricsCard(profile: profile),
                         const SizedBox(height: 12),
@@ -115,6 +121,38 @@ class ProfileScreen extends ConsumerWidget {
                         AccountSection(
                           title: 'HELP & PRIVACY',
                           children: [
+                            AccountRow(
+                              icon: Icons.explore_outlined,
+                              title: 'App tour',
+                              subtitle:
+                                  'Choose a detailed tour or quick overview',
+                              onTap: () async {
+                                if (ref.read(appTourProvider).busy) return;
+                                if (ref.read(activeSessionProvider).isActive) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Finish your workout before starting the tour.',
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                if (ModalRoute.of(context)?.isCurrent ==
+                                    false) {
+                                  return;
+                                }
+                                final saved = await ref
+                                    .read(appTourProvider.notifier)
+                                    .openChoice();
+                                if (!saved && context.mounted) {
+                                  showAppFeedback(
+                                    context,
+                                    'Could not start the tour. Please try again.',
+                                  );
+                                }
+                              },
+                            ),
                             for (final item in <(String, IconData, Widget)>[
                               (
                                 'About AEON',
@@ -160,6 +198,26 @@ class ProfileScreen extends ConsumerWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _AchievementsCard extends ConsumerWidget {
+  const _AchievementsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final achievements = ref.watch(workoutAchievementsProvider);
+    final earned = achievements.where((item) => item.isEarned).length;
+    return AccountSurface(
+      child: AccountRow(
+        title: 'Achievements',
+        subtitle: '$earned of ${achievements.length} milestones earned',
+        icon: Icons.workspace_premium_outlined,
+        onTap: () => Navigator.of(context, rootNavigator: true).push<void>(
+          MaterialPageRoute(builder: (_) => const WorkoutAchievementsPage()),
         ),
       ),
     );

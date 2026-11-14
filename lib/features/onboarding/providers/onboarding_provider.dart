@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../state/app_providers.dart';
 import '../../../services/hive_service.dart';
 import '../../profile/providers/profile_provider.dart';
+import '../../app_tour/providers/app_tour_provider.dart';
 import '../../workout_builder/models/programme_configuration.dart';
 import '../models/onboarding_state.dart';
 import '../models/training_goal_config.dart';
@@ -248,6 +249,9 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
           .read(hiveServiceProvider)
           .putSettingChecked(AppConstants.settingAccountChoicePending, true);
       ref.invalidate(accountChoicePendingProvider);
+      // Only first setup grants automatic tour eligibility. A disk failure in
+      // this optional guide must not prevent saving the training profile.
+      await ref.read(appTourProvider.notifier).markNewUserEligible();
     }
     await ref
         .read(accountProfileProvider.notifier)

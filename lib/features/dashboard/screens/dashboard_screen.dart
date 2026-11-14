@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_shell.dart';
 import '../../../state/app_providers.dart';
 import '../../../services/pedometer_service.dart';
 import '../../history/providers/history_provider.dart';
+import '../../app_tour/widgets/app_tour_prompt.dart';
 import '../../recovery/providers/recovery_provider.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/home_workout_view_provider.dart';
@@ -83,6 +84,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        const AppTourPrompt(),
                         const DailyWorkoutBentoCard(compact: true),
                         const SizedBox(height: 24),
                         Text(
