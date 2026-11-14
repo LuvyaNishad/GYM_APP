@@ -1,0 +1,1 @@
+enum AppTourMode { overview, detailed }
