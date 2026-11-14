@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// A code-rendered still life: three machined plates suspended above slate.
 /// Only this paint layer ticks; forms and text remain outside its repaint scope.
@@ -145,8 +146,12 @@ class _PlatePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = .7
-        ..shader = const LinearGradient(
-          colors: [Color(0x0000E5FF), Color(0xAA00E5FF), Color(0x0000E5FF)],
+        ..shader = LinearGradient(
+          colors: [
+            AppColors.primary.withValues(alpha: 0),
+            AppColors.primary.withValues(alpha: 0.67),
+            AppColors.primary.withValues(alpha: 0),
+          ],
         ).createShader(const Rect.fromLTWH(121, 252, 184, 26)),
     );
     canvas.restore();
@@ -299,7 +304,7 @@ class _PlatePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0x8000E5FF),
+        ..color = AppColors.primary.withValues(alpha: 0.5),
     );
     if (light == 1) {
       final label = TextPainter(

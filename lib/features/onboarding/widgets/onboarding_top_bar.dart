@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/entry_widgets.dart';
 
 class OnboardingTopBar extends StatelessWidget {
   const OnboardingTopBar({
@@ -67,8 +66,8 @@ class OnboardingTopBar extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(3),
                         color: progress * 4 > i
-                            ? EntryStyle.accent
-                            : const Color(0xFF3B4655),
+                            ? AppColors.primary
+                            : AppColors.steel,
                       ),
                     ),
                   ),

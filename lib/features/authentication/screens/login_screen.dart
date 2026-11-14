@@ -197,7 +197,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             gradient: RadialGradient(
               center: Alignment(.7, -.8),
               radius: 1.3,
-              colors: [Color(0xFF202A38), AppColors.background],
+              colors: [AppColors.surface, AppColors.background],
             ),
           ),
           child: SafeArea(
@@ -419,15 +419,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: const BoxDecoration(
               border: Border(
-                top: BorderSide(color: Color(0xFF35404E)),
-                bottom: BorderSide(color: Color(0xFF35404E)),
+                top: BorderSide(color: AppColors.steel),
+                bottom: BorderSide(color: AppColors.steel),
               ),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.check_rounded,
-                  color: EntryStyle.accent,
+                  color: AppColors.primary,
                   size: 18,
                 ),
                 const SizedBox(width: 10),
@@ -647,7 +647,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   : 'New to AEON? Create account',
               textAlign: TextAlign.center,
               style: AppTypography.bodyMedium.copyWith(
-                color: EntryStyle.accent,
+                color: AppColors.primary,
               ),
             ),
           ),

@@ -118,7 +118,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 center: const Alignment(1, -.8),
                 radius: 1.4,
                 colors: [
-                  page == 0 ? AppColors.background : const Color(0xFF1C2735),
+                  page == 0 ? AppColors.background : AppColors.surface,
                   AppColors.background,
                 ],
               ),
@@ -475,12 +475,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       HapticFeedback.selectionClick();
       onTap();
     },
-    selectedColor: const Color(0xFF163740),
-    backgroundColor: const Color(0xFF1C2530),
-    checkmarkColor: EntryStyle.accent,
-    side: BorderSide(
-      color: selected ? EntryStyle.accent : const Color(0xFF46515F),
-    ),
+    selectedColor: AppColors.selectedSurface,
+    backgroundColor: AppColors.surface,
+    checkmarkColor: AppColors.primary,
+    side: BorderSide(color: selected ? AppColors.primary : AppColors.steel),
     labelStyle: (numeric ? AppTypography.monoSmall : AppTypography.bodyMedium)
         .copyWith(
           color: selected ? Colors.white : AppColors.textSecondary,
@@ -526,7 +524,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [
               const Icon(
                 Icons.fitness_center_rounded,
-                color: EntryStyle.accent,
+                color: AppColors.primary,
                 size: 28,
               ),
               const SizedBox(height: 18),
@@ -829,10 +827,8 @@ class _SetupChoice extends StatelessWidget {
       sharedBackdrop: true,
       borderRadius: 20,
       padding: EdgeInsets.all(spacious ? 18 : 20),
-      backgroundColor: selected
-          ? const Color(0xFF16313B)
-          : const Color(0xFF202A36),
-      borderColor: selected ? EntryStyle.accent : const Color(0xFF667180),
+      backgroundColor: selected ? AppColors.selectedSurface : AppColors.surface,
+      borderColor: selected ? AppColors.primary : AppColors.steel,
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
@@ -846,13 +842,13 @@ class _SetupChoice extends StatelessWidget {
                 Icon(
                   icon,
                   size: 28,
-                  color: selected ? EntryStyle.accent : AppColors.platinum,
+                  color: selected ? AppColors.primary : AppColors.platinum,
                 ),
                 const Spacer(),
                 Icon(
                   selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                   size: 18,
-                  color: selected ? EntryStyle.accent : AppColors.platinum,
+                  color: selected ? AppColors.primary : AppColors.platinum,
                 ),
               ],
             ),
@@ -869,7 +865,7 @@ class _SetupChoice extends StatelessWidget {
               if (!spacious && selected)
                 const Icon(
                   Icons.check_rounded,
-                  color: EntryStyle.accent,
+                  color: AppColors.primary,
                   size: 18,
                 ),
             ],

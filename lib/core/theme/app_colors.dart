@@ -30,6 +30,16 @@ abstract final class AppColors {
   static const Color glassBorder = Color(0x33383B42);
 
   static const Color primary = Color(0xFFB6C7B0);
+  // Metric-specific chart/light colours; navigation and actions stay sage.
+  static const Color activitySteps = Color(0xFF70E2B3);
+  static const Color activityCalories = Color(0xFFFFAC78);
+  static const Color activityWater = Color(0xFF73DCEB);
+  static const Color activitySleep = Color(0xFFB7A0F2);
+  static const Color activityMissed = Color(0xFFEF918A);
+  static final Color selectedSurface = Color.alphaBlend(
+    primary.withValues(alpha: 0.12),
+    surface,
+  );
   static const Color primaryDim = platinum;
   static const Color onPrimary = onyx;
   static const Color secondary = platinum;

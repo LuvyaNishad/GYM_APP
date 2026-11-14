@@ -140,17 +140,20 @@ class GlassNavPill extends ConsumerWidget {
           sigmaBlur: 10,
           blur: true,
           repaintBoundary: true,
-          borderWidth: 1.0,
-          borderColor: Colors.white.withValues(alpha: 0.24),
+          border: false,
+          boxShadow: const [],
+          surfacePainter: _NavSurfacePainter(
+            selectedIndex: validActive,
+            accent: accent,
+            highContrast: MediaQuery.highContrastOf(context),
+          ),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.white.withValues(alpha: 0.16),
-              const Color(0xFF161A26).withValues(alpha: 0.42),
-              const Color(0xFF0F121B).withValues(alpha: 0.58),
+              AppColors.background.withValues(alpha: .97),
+              AppColors.background.withValues(alpha: .93),
             ],
-            stops: const [0.0, 0.35, 1.0],
           ),
           child: Row(
             children: [
@@ -170,6 +173,12 @@ class GlassNavPill extends ConsumerWidget {
                               key: ValueKey('nav-press-$i'),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(20),
+                                border:
+                                    states.contains(WidgetState.focused) &&
+                                        FocusManager.instance.highlightMode ==
+                                            FocusHighlightMode.traditional
+                                    ? Border.all(color: accent)
+                                    : null,
                                 color: states.contains(WidgetState.pressed)
                                     ? accent.withValues(alpha: .12)
                                     : Colors.transparent,
@@ -232,4 +241,60 @@ class GlassNavPill extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// One stationary light under the selected tab, with no ticker or blur pass.
+class _NavSurfacePainter extends CustomPainter {
+  const _NavSurfacePainter({
+    required this.selectedIndex,
+    required this.accent,
+    required this.highContrast,
+  });
+
+  final int selectedIndex;
+  final Color accent;
+  final bool highContrast;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    if (!highContrast) {
+      final tabWidth = (size.width - 8) / kNavPillTabs.length;
+      canvas.save();
+      canvas.translate(4 + tabWidth * (selectedIndex + .5), size.height);
+      canvas.scale(tabWidth * .85, math.min(size.height * .8, 64));
+      canvas.drawCircle(
+        Offset.zero,
+        1,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              accent.withValues(alpha: .23),
+              accent.withValues(alpha: .08),
+              Colors.transparent,
+            ],
+            stops: const [0, .45, 1],
+          ).createShader(const Rect.fromLTRB(-1, -1, 1, 1)),
+      );
+      canvas.restore();
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).deflate(.5),
+        const Radius.circular(GlassNavPill.borderRadius - .5),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = highContrast
+            ? AppColors.platinum
+            : Colors.white.withValues(alpha: .14),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavSurfacePainter oldDelegate) =>
+      selectedIndex != oldDelegate.selectedIndex ||
+      accent != oldDelegate.accent ||
+      highContrast != oldDelegate.highContrast;
 }

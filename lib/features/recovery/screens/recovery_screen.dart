@@ -9,6 +9,7 @@ import '../../../shared/widgets/leon_button.dart';
 import '../../../shared/widgets/app_sheet.dart';
 import '../../../shared/widgets/persistence_feedback.dart';
 import '../../dashboard/providers/habit_log_provider.dart';
+import '../../dashboard/widgets/bento_edge_glow.dart';
 import '../providers/recovery_provider.dart';
 
 const recoveryExplanation =
@@ -156,9 +157,11 @@ class _RecoveryCard extends StatelessWidget {
   const _RecoveryCard({
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.accent,
   });
   final Widget child;
   final EdgeInsets padding;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) => GlassCard(
@@ -169,9 +172,23 @@ class _RecoveryCard extends StatelessWidget {
     boxShadow: const [],
     borderRadius: 20,
     padding: padding,
+    surfacePainter: accent == null || MediaQuery.highContrastOf(context)
+        ? null
+        : BentoEdgeGlowPainter(
+            placement: BentoGlowPlacement.bottomCenter,
+            color: accent!,
+            intensity: .38,
+            heightFraction: .5,
+            maxGlowHeight: 96,
+            preserveColor: true,
+          ),
     gradient: MediaQuery.highContrastOf(context)
         ? const LinearGradient(
             colors: [AppColors.cardBackground, AppColors.cardBackground],
+          )
+        : accent != null
+        ? const LinearGradient(
+            colors: [AppColors.background, AppColors.background],
           )
         : null,
     child: child,
@@ -215,6 +232,11 @@ class _CheckInSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final score = summary.score;
     return _RecoveryCard(
+      accent: score == null
+          ? AppColors.platinum
+          : score.isReady
+          ? AppColors.primary
+          : AppColors.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

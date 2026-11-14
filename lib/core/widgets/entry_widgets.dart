@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
-/// The first-use surfaces keep cyan for decisions, silver for decoration.
+/// Entry layouts use the same semantic palette as the rest of the app.
 abstract final class EntryStyle {
-  static const accent = Color(0xFF00E5FF);
   static const heading = TextStyle(
     fontFamily: AppTypography.fontDisplay,
     fontSize: 34,
@@ -25,18 +24,20 @@ abstract final class EntryStyle {
     errorMaxLines: 3,
     suffixIcon: suffix,
     labelStyle: AppTypography.bodyMedium,
-    floatingLabelStyle: AppTypography.bodyMedium.copyWith(color: accent),
+    floatingLabelStyle: AppTypography.bodyMedium.copyWith(
+      color: AppColors.primary,
+    ),
     filled: true,
-    fillColor: const Color(0xFF1B222D),
+    fillColor: AppColors.surface,
     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: Color(0xFF46515F)),
+      borderSide: const BorderSide(color: AppColors.steel),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: accent, width: 1.5),
+      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
     ),
   );
 }
@@ -61,15 +62,13 @@ class EntryButton extends StatelessWidget {
     style: FilledButton.styleFrom(
       minimumSize: const Size(double.infinity, 56),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      backgroundColor: primary ? EntryStyle.accent : const Color(0xFF202833),
-      foregroundColor: primary ? AppColors.onyx : Colors.white,
-      disabledBackgroundColor: const Color(0xFF303A45),
-      disabledForegroundColor: AppColors.textSecondary,
+      backgroundColor: primary ? AppColors.primary : AppColors.surface,
+      foregroundColor: primary ? AppColors.onPrimary : AppColors.textPrimary,
+      disabledBackgroundColor: AppColors.surfaceVariant,
+      disabledForegroundColor: AppColors.textMuted,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: primary ? EntryStyle.accent : const Color(0xFF4B5665),
-        ),
+        side: BorderSide(color: primary ? AppColors.primary : AppColors.steel),
       ),
       textStyle: AppTypography.button,
     ),
